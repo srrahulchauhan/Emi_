@@ -17,16 +17,18 @@ describe('company profile links', () => {
     expect(result.loans[1].lender).toBe('HDFC Bank')
   })
 
-  it('preserves existing profile IDs and leaves loans without a lender unassigned', () => {
+  it('preserves existing profile IDs and keeps explicitly unassigned loans unassigned', () => {
     const company = { id: 'company-1', name: 'HDFC Bank' }
     const loans = [
       { id: 'home', lender: 'HDFC Bank', companyId: 'company-1' },
-      { id: 'personal', lender: '' }
+      { id: 'personal', lender: '', companyId: null },
+      { id: 'deleted-profile', lender: 'Closed Bank', companyId: null }
     ]
 
     const result = linkLoansToCompanies(loans, [company])
 
     expect(result.companies).toEqual([company])
-    expect(result.loans.map(loan => loan.companyId)).toEqual(['company-1', null])
+    expect(result.loans.map(loan => loan.companyId)).toEqual(['company-1', null, null])
+    expect(result.companies).toEqual([company])
   })
 })

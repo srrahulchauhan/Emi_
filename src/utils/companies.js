@@ -15,6 +15,7 @@ export function linkLoansToCompanies(loans, savedCompanies = []) {
   }
 
   const linkedLoans = loans.map(loan => {
+    if (loan.companyId === null) return { ...loan, companyId: null }
     const lender = typeof loan.lender === 'string' ? loan.lender.trim() : ''
     const linkedCompany = companiesById.get(loan.companyId) ||
       (lender ? companiesByName.get(lender.toLocaleLowerCase()) : null)
