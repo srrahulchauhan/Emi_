@@ -88,6 +88,10 @@ button{cursor:pointer}
 .upcoming-list{margin-top:7px}
 
 .metric-card-clickable{position:relative;cursor:pointer;overflow:hidden;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.advance-payment-option{display:flex;align-items:flex-start;gap:9px;border:1px solid #dcd7ff;background:#faf9ff;border-radius:10px;padding:11px;cursor:pointer}.advance-payment-option input{margin:2px 0 0;width:15px;height:15px;accent-color:var(--purple)}.advance-payment-option span{display:grid;gap:3px}.advance-payment-option strong{font-size:10px;color:var(--text)}.advance-payment-option small{font-size:9px;color:#969baa}
+.dashboard-clickable{cursor:pointer;transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+.dashboard-clickable:hover,.dashboard-clickable:focus-visible{transform:translateY(-3px);box-shadow:0 14px 28px rgba(82,67,211,.12);border-color:#dcd7ff;outline:none}
+.loans-preview-row{cursor:pointer}.loans-preview-row:hover{background:var(--soft)}
 .metric-card-clickable::after{content:'';position:absolute;inset:-60% -80%;background:linear-gradient(115deg,transparent 42%,rgba(118,104,237,.12) 50%,transparent 58%);transform:translateX(-45%);transition:transform .55s ease;pointer-events:none}
 .metric-card-clickable:hover,.metric-card-clickable:focus-visible{transform:translateY(-4px);box-shadow:0 14px 28px rgba(82,67,211,.13);border-color:#dcd7ff;outline:none}
 .metric-card-clickable:hover::after,.metric-card-clickable:focus-visible::after{transform:translateX(45%)}

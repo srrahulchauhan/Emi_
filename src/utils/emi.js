@@ -51,7 +51,9 @@ export function getInstallmentStatus(installment, today = localDateString(), pay
   const due = parseDate(installment.dueDate)
   const current = parseDate(today)
   if (installment.paymentId && payment) {
-    return due && current && payment.paymentDate < installment.dueDate && current < due ? 'Advance' : 'Success'
+    const isAdvance = payment.paymentType === 'Advance' ||
+      (payment.paymentDate && payment.paymentDate < installment.dueDate)
+    return due && current && isAdvance && current < due ? 'Advance' : 'Success'
   }
   if (!due || !current) return 'Upcoming'
   const days = Math.round((due - current) / 86400000)

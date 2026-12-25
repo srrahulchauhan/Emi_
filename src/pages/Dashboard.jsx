@@ -112,13 +112,24 @@ export default function Dashboard({ loans, payments, onPay, onAdd, onEdit, onDel
   return (
     <div className="page-content">
       <section className="hero-banner"><div><h1>EMI Manager</h1><p>Track your EMIs, get reminders and never miss a payment!</p></div><div className="hero-actions"><button className="hero-report-button" onClick={downloadReport}><Download size={16} /> Download report</button><div className="hero-calendar"><CalendarDays size={42} /><span>✓</span></div></div></section>
-      <section className={`reminder-strip ${reminders.length ? 'has-reminder' : 'no-reminder-soon'}`}>
+      <section
+        className={`reminder-strip dashboard-clickable ${reminders.length ? 'has-reminder' : 'no-reminder-soon'}`}
+        role="button"
+        tabIndex={0}
+        onClick={() => navigate('/loans')}
+        onKeyDown={event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            navigate('/loans')
+          }
+        }}
+      >
         <span className="reminder-strip-icon">{reminders.length ? <Clock3 size={18} /> : <Check size={18} />}</span>
         <div className="reminder-strip-copy"><strong>EMI Reminder</strong>{reminders.length ?
           <><b>{reminders[0].loan.name}</b><span>{formatCurrency(reminders[0].amount)} · Due: {formatDate(reminders[0].dueDate)}</span></> :
           <><b>No upcoming EMIs due in the next 5 days.</b><span>You’ll see a reminder here when an EMI is coming up.</span></>}
         </div>
-        {reminders.length ? <div className="reminder-strip-actions"><span className="reminder-strip-days">{firstReminderDays === 0 ? 'Due today' : `${firstReminderDays} ${firstReminderDays === 1 ? 'day' : 'days'} left`}</span><button className="reminder-strip-pay" aria-label={`Pay ${reminders[0].loan.name} EMI`} onClick={() => onPay(reminders[0].loan, reminders[0])}>Pay now →</button></div> : <span className="reminder-strip-check"><Check size={25} /></span>}
+        {reminders.length ? <div className="reminder-strip-actions"><span className="reminder-strip-days">{firstReminderDays === 0 ? 'Due today' : `${firstReminderDays} ${firstReminderDays === 1 ? 'day' : 'days'} left`}</span><button className="reminder-strip-pay" aria-label={`Pay ${reminders[0].loan.name} EMI`} onClick={event => { event.stopPropagation(); onPay(reminders[0].loan, reminders[0]) }}>Pay now →</button></div> : <span className="reminder-strip-check"><Check size={25} /></span>}
       </section>
       <section className="metrics-grid">
         <MetricCard icon={CircleDollarSign} label="Total loan amount" value={formatCurrency(summary.totalLoan)} detail={`${loans.length} active ${loans.length === 1 ? 'loan' : 'loans'}`} onClick={() => navigate('/loans')} />
@@ -132,7 +143,18 @@ export default function Dashboard({ loans, payments, onPay, onAdd, onEdit, onDel
       </section>
 
       <section className="dashboard-lower">
-        <article className="surface chart-card">
+        <article
+          className="surface chart-card dashboard-clickable"
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/payments')}
+          onKeyDown={event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              navigate('/payments')
+            }
+          }}
+        >
           <div className="section-heading"><div><h2>Payment activity</h2><p>Payments recorded over the last 6 months</p></div><span className="chart-legend"><i /> Paid</span></div>
           <div className="chart-area" role="img" aria-label="Monthly payment activity chart">
             <div className="chart-y-labels"><span>₹{Math.round(max / 1000)}k</span><span>₹{Math.round(max / 2000)}k</span><span>₹0</span></div>
@@ -141,30 +163,74 @@ export default function Dashboard({ loans, payments, onPay, onAdd, onEdit, onDel
         </article>
       </section>
       <section className="dashboard-lists">
-        <article className="surface list-card">
+        <article
+          className="surface list-card dashboard-clickable"
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/loans')}
+          onKeyDown={event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              navigate('/loans')
+            }
+          }}
+        >
           <div className="section-heading"><div><h2><CalendarDays size={17} /> Upcoming EMI</h2></div><Link className="text-link" to="/loans">View All →</Link></div>
           {nextDues.length === 0 ? <div className="mini-empty"><span className="empty-icon"><Check size={20} /></span><strong>All caught up!</strong><p>No unpaid installments to show.</p></div> :
             <div className="upcoming-list">{nextDues.slice(0, 3).map(item => {
               const status = getInstallmentStatus(item, undefined, paymentMap.get(item.paymentId))
-              return <div className="upcoming-item" key={item.id}><div className="due-date-icon"><Home size={17} /></div><div className="upcoming-info"><strong>{item.loan.name}</strong><span>{formatCurrency(item.amount)} · {formatDate(item.dueDate)}</span></div><span className={`upcoming-badge status-${status.toLowerCase()}`}>{daysUntil(item.dueDate) >= 0 && daysUntil(item.dueDate) <= 5 ? `${daysUntil(item.dueDate)} Days` : status === 'Overdue' ? 'Overdue' : 'Next Month'}</span><button className="pay-quick" onClick={() => onPay(item.loan, item)} aria-label={`Pay installment ${item.number}`}>Pay</button></div>
+              return <div className="upcoming-item" key={item.id}><div className="due-date-icon"><Home size={17} /></div><div className="upcoming-info"><strong>{item.loan.name}</strong><span>{formatCurrency(item.amount)} · {formatDate(item.dueDate)}</span></div><span className={`upcoming-badge status-${status.toLowerCase()}`}>{daysUntil(item.dueDate) >= 0 && daysUntil(item.dueDate) <= 5 ? `${daysUntil(item.dueDate)} Days` : status === 'Overdue' ? 'Overdue' : 'Next Month'}</span><button className="pay-quick" onClick={event => { event.stopPropagation(); onPay(item.loan, item) }} aria-label={`Pay installment ${item.number}`}>Pay</button></div>
             })}</div>}
         </article>
-        <article className="surface list-card history-card">
+        <article
+          className="surface list-card history-card dashboard-clickable"
+          role="button"
+          tabIndex={0}
+          onClick={() => navigate('/payments')}
+          onKeyDown={event => {
+            if (event.key === 'Enter' || event.key === ' ') {
+              event.preventDefault()
+              navigate('/payments')
+            }
+          }}
+        >
           <div className="section-heading"><div><h2><Check size={17} /> Payment History</h2></div><Link className="text-link" to="/payments">View All →</Link></div>
           {recentPayments.length ? <div className="recent-payment-list">{recentPayments.map(payment => <div className="recent-payment" key={payment.id}><span className="recent-payment-icon">{payment.method.toLowerCase().includes('upi') ? 'UPI' : '₹'}</span><div><strong>{formatCurrency(payment.amount)} · {formatDate(payment.paymentDate)}</strong><small>{loans.find(loan => loan.id === payment.loanId)?.name || payment.loanName}</small></div><b>Success</b></div>)}</div> : <div className="mini-empty recent-empty"><strong>No payments yet</strong><p>Recorded payments will show here.</p></div>}
         </article>
       </section>
-      {loans.length > 0 && <section className="surface loans-preview">
+      {loans.length > 0 && <section
+        className="surface loans-preview dashboard-clickable"
+        role="button"
+        tabIndex={0}
+        onClick={() => navigate('/loans')}
+        onKeyDown={event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            navigate('/loans')
+          }
+        }}
+      >
         <div className="section-heading"><div><h2><Wallet size={17} /> Your EMI Loans</h2></div><Link className="manage-all" to="/loans">Manage All →</Link></div>
         <div className="loans-table-wrap"><table className="loans-table"><thead><tr><th>Loan Name</th><th>Bank/Lender</th><th>Total Amount</th><th>Monthly EMI</th><th>Next Due</th><th>Status</th><th>Action</th></tr></thead><tbody>
           {loans.slice(0, 4).map(loan => {
             const next = loan.installments.find(item => !item.paymentId)
             const status = next ? getInstallmentStatus(next) : 'Success'
-            return <tr key={loan.id}><td><span className="table-loan-name"><span><Home size={16} /></span>{loan.name}</span></td><td>{loan.lender}</td><td>{formatCurrency(loan.totalAmount)}</td><td>{formatCurrency(loan.emiAmount)}</td><td>{next ? formatDate(next.dueDate) : 'Completed'}</td><td><span className={`table-status status-${status.toLowerCase()}`}>{status}</span></td><td><span className="table-actions"><button aria-label={`View ${loan.name}`} onClick={() => navigate('/loans')}><Eye size={15} /></button>{onEdit && <button aria-label={`Edit ${loan.name}`} onClick={() => onEdit(loan)}><Pencil size={15} /></button>}{onDelete && <button className="table-delete" aria-label={`Delete ${loan.name}`} onClick={() => onDelete(loan)}><Trash2 size={15} /></button>}</span></td></tr>
+            return <tr key={loan.id} className="loans-preview-row" onClick={() => navigate('/loans')}><td><span className="table-loan-name"><span><Home size={16} /></span>{loan.name}</span></td><td>{loan.lender}</td><td>{formatCurrency(loan.totalAmount)}</td><td>{formatCurrency(loan.emiAmount)}</td><td>{next ? formatDate(next.dueDate) : 'Completed'}</td><td><span className={`table-status status-${status.toLowerCase()}`}>{status}</span></td><td><span className="table-actions"><button aria-label={`View ${loan.name}`} onClick={event => { event.stopPropagation(); navigate('/loans') }}><Eye size={15} /></button>{onEdit && <button aria-label={`Edit ${loan.name}`} onClick={event => { event.stopPropagation(); onEdit(loan) }}><Pencil size={15} /></button>}{onDelete && <button className="table-delete" aria-label={`Delete ${loan.name}`} onClick={event => { event.stopPropagation(); onDelete(loan) }}><Trash2 size={15} /></button>}</span></td></tr>
           })}
         </tbody></table></div>
       </section>}
-      {loans.length === 0 && <section className="welcome-empty"><div className="empty-illustration"><Wallet size={27} /></div><div><strong>Your EMI journey starts here</strong><p>Add a loan to build a clear picture of your payments.</p></div><button className="button button-primary" onClick={onAdd}><Plus size={17} /> Add your first EMI</button></section>}
+      {loans.length === 0 && <section
+        className="welcome-empty dashboard-clickable"
+        role="button"
+        tabIndex={0}
+        onClick={onAdd}
+        onKeyDown={event => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault()
+            onAdd()
+          }
+        }}
+      ><div className="empty-illustration"><Wallet size={27} /></div><div><strong>Your EMI journey starts here</strong><p>Add a loan to build a clear picture of your payments.</p></div><button className="button button-primary" onClick={event => { event.stopPropagation(); onAdd() }}><Plus size={17} /> Add your first EMI</button></section>}
     </div>
   )
 }

@@ -70,3 +70,84 @@ export function exportExcelReport(filename, { title, generatedAt = new Date(), s
   link.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 100)
 }
+
+export function buildCsvReport({ companies = [], loans = [], payments = [] }) {
+  const escapeCsv = value => {
+    let text = String(value ?? '')
+    if (/^[=+\-@\t\r]/.test(text)) text = `'${text}`
+    return `"${text.replace(/"/g, '""')}"`
+  }
+  const csvRows = [
+    ['EMIWISE GOOGLE SHEETS EXPORT'],
+    ['Generated on', new Date().toLocaleString('en-IN')],
+    [],
+    ['COMPANIES'],
+    ['Company name', 'Lender', 'Email', 'Phone', 'Address', 'Notes']
+  ]
+
+  companies.forEach(company => {
+    csvRows.push([
+      company.name,
+      company.lender || '',
+      company.email || '',
+      company.phone || '',
+      company.address || '',
+      company.notes || ''
+    ])
+  })
+
+  csvRows.push([], ['LOANS'], [
+    'Loan name', 'Company', 'Lender', 'Total amount', 'Monthly EMI',
+    'Installments', 'First due date', 'Notes'
+  ])
+  loans.forEach(loan => {
+    const company = companies.find(item => item.id === loan.companyId)
+    csvRows.push([
+      loan.name,
+      company?.name || '',
+      loan.lender || '',
+      loan.totalAmount,
+      loan.emiAmount,
+      loan.installments?.length || loan.installmentsCount || 0,
+      loan.firstDueDate || '',
+      loan.notes || ''
+    ])
+  })
+
+  csvRows.push([], ['PAYMENTS'], [
+    'Loan name', 'Installment', 'Amount', 'Payment date', 'Due date',
+    'Payment type', 'Method', 'Reference', 'Notes'
+  ])
+  payments
+    .slice()
+    .sort((a, b) => b.paymentDate.localeCompare(a.paymentDate))
+    .forEach(payment => {
+      csvRows.push([
+        payment.loanName,
+        payment.installmentNumber,
+        payment.amount,
+        payment.paymentDate,
+        payment.dueDate,
+        payment.paymentType || (payment.paymentDate < payment.dueDate ? 'Advance' : 'Regular'),
+        payment.method,
+        payment.reference || '',
+        payment.notes || ''
+      ])
+    })
+
+  return csvRows.map(row => row.map(escapeCsv).join(',')).join('\r\n')
+}
+
+export function exportGoogleSheetsCsv(filename, data) {
+  const blob = new Blob(['\uFEFF', buildCsvReport(data)], {
+    type: 'text/csv;charset=utf-8'
+  })
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 100)
+}

@@ -145,6 +145,11 @@ export default function App() {
     setLoans(linked.loans)
     setPayments(data.payments)
   }
+  function clearProfileData() {
+    setCompanies([])
+    setLoans([])
+    setPayments([])
+  }
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -158,7 +163,7 @@ export default function App() {
         <Route path="/" element={<Dashboard loans={loans} payments={payments} onPay={(loan, installment) => setPaymentTarget({ loan, installment })} onAdd={() => setLoanModal({})} onEdit={loan => setLoanModal(loan)} onDelete={deleteLoan} />} />
         <Route path="/loans" element={<Loans loans={loans} payments={payments} companies={companies} onAdd={companyId => setLoanModal(companyId ? { companyId } : {})} onEdit={loan => setLoanModal(loan)} onDelete={deleteLoan} onPay={(loan, installment) => setPaymentTarget({ loan, installment })} onAddCompany={() => setCompanyModal({})} onEditCompany={company => setCompanyModal(company)} onDeleteCompany={deleteCompany} />} />
         <Route path="/payments" element={<Payments loans={loans} payments={payments} onCorrect={correctPayment} />} />
-        <Route path="/settings" element={<Settings theme={theme} onTheme={setTheme} loans={loans} payments={payments} companies={companies} onImport={importData} onDemo={loadDemo} />} />
+        <Route path="/settings" element={<Settings theme={theme} onTheme={setTheme} loans={loans} payments={payments} companies={companies} onImport={importData} onDemo={loadDemo} onClearData={clearProfileData} />} />
         <Route path="*" element={<Dashboard loans={loans} payments={payments} onPay={(loan, installment) => setPaymentTarget({ loan, installment })} onAdd={() => setLoanModal({})} />} />
       </Routes>
     </main>

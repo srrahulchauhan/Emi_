@@ -23,6 +23,12 @@ describe('EMI schedule and balances', () => {
     expect(getInstallmentStatus(item, '2025-06-15', payment)).toBe('Success')
   })
 
+  it('recognizes an explicitly marked advance payment', () => {
+    const item = { dueDate: '2025-06-15', paymentId: 'p1' }
+    const payment = { id: 'p1', paymentDate: '2025-06-01', paymentType: 'Advance' }
+    expect(getInstallmentStatus(item, '2025-06-10', payment)).toBe('Advance')
+  })
+
   it('retains installment IDs and payments when regenerating a schedule', () => {
     const prior = [{ id: 'i1', number: 1, dueDate: '2025-01-01', amount: 10, paymentId: 'p1' }]
     const next = createInstallments('2025-02-01', 2, 12, prior)
