@@ -111,7 +111,7 @@ export default function Dashboard({ loans, payments, onPay, onAdd, onEdit, onDel
 
   return (
     <div className="page-content">
-      <section className="hero-banner"><div><h1>EMI Manager</h1><p>Track your EMIs, get reminders and never miss a payment!</p></div><div className="hero-actions"><button className="hero-report-button" onClick={downloadReport}><Download size={16} /> Download report</button><div className="hero-calendar"><CalendarDays size={42} /><span>✓</span></div></div></section>
+      <section className="hero-banner"><div><h1>EMI Manager</h1><p>Track your EMIs, get reminders and never miss a payment!</p></div><div className="hero-actions"><button className="hero-report-button" type="button" title="Download report" aria-label="Download report" onClick={downloadReport}><Download size={18} /></button><div className="hero-calendar"><CalendarDays size={42} /><span>✓</span></div></div></section>
       <section
         className={`reminder-strip dashboard-clickable ${reminders.length ? 'has-reminder' : 'no-reminder-soon'}`}
         role="button"

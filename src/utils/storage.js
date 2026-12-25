@@ -2,7 +2,8 @@ const KEYS = {
   loans: 'emiwise.loans',
   payments: 'emiwise.payments',
   companies: 'emiwise.companies',
-  theme: 'emiwise.theme'
+  theme: 'emiwise.theme',
+  appLock: 'emiwise.appLock'
 }
 
 function readArray(key) {
@@ -44,4 +45,31 @@ export function loadTheme() {
 
 export function saveTheme(theme) {
   localStorage.setItem(KEYS.theme, theme)
+}
+
+export function loadAppLock() {
+  const value = localStorage.getItem(KEYS.appLock)
+  if (!value) return null
+  const record = JSON.parse(value)
+  if (!isAppLockRecord(record)) throw new Error('Saved app lock settings are invalid.')
+  return record
+}
+
+export function saveAppLock(record) {
+  if (!isAppLockRecord(record)) throw new Error('Cannot save invalid app lock settings.')
+  localStorage.setItem(KEYS.appLock, JSON.stringify(record))
+}
+
+export function removeAppLock() {
+  localStorage.removeItem(KEYS.appLock)
+}
+
+function isAppLockRecord(record) {
+  return Boolean(record &&
+    record.version === 1 &&
+    Number.isInteger(record.iterations) &&
+    record.iterations >= 100_000 &&
+    record.iterations <= 1_000_000 &&
+    /^[a-f\d]{32}$/i.test(record.salt) &&
+    /^[a-f\d]{64}$/i.test(record.hash))
 }

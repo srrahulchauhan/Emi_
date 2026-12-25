@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { addMonthsClamped, createInstallments, getInstallmentStatus, summarize } from './emi.js'
+import { addMonthsClamped, createInstallments, getInstallmentStatus, getUnpaidInstallmentsForMonth, summarize } from './emi.js'
 
 describe('EMI schedule and balances', () => {
   it('clamps each monthly installment to the last valid day', () => {
@@ -43,5 +43,22 @@ describe('EMI schedule and balances', () => {
     ] }]
     const payments = [{ id: 'p1', installmentId: 'i1', paymentDate: '2025-01-01', amount: 50 }]
     expect(summarize(loans, payments, '2025-01-15')).toMatchObject({ remaining: 50, totalPaid: 50, completion: 50 })
+  })
+
+  it('returns only unpaid installments for the selected month in due-date order', () => {
+    const loan = {
+      name: 'Home loan',
+      installments: [
+        { id: 'i1', number: 1, dueDate: '2025-06-20', amount: 50, paymentId: null },
+        { id: 'i2', number: 2, dueDate: '2025-06-05', amount: 40, paymentId: null },
+        { id: 'i3', number: 3, dueDate: '2025-06-01', amount: 30, paymentId: 'p1' },
+        { id: 'i4', number: 4, dueDate: '2026-06-01', amount: 20, paymentId: null }
+      ]
+    }
+
+    expect(getUnpaidInstallmentsForMonth([loan], '2025-06')).toEqual([
+      { ...loan.installments[1], loan },
+      { ...loan.installments[0], loan }
+    ])
   })
 })

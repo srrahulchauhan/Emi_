@@ -8,9 +8,10 @@ import Settings from './pages/Settings.jsx'
 import LoanForm from './components/LoanForm.jsx'
 import CompanyForm from './components/CompanyForm.jsx'
 import PaymentForm from './components/PaymentForm.jsx'
+import AppLockScreen from './components/AppLockScreen.jsx'
 import { linkLoansToCompanies } from './utils/companies.js'
 import { summarize } from './utils/emi.js'
-import { loadCompanies, loadLoans, loadPayments, loadTheme, saveCompanies, saveLoans, savePayments, saveTheme } from './utils/storage.js'
+import { loadAppLock, loadCompanies, loadLoans, loadPayments, loadTheme, removeAppLock, saveAppLock, saveCompanies, saveLoans, savePayments, saveTheme } from './utils/storage.js'
 
 const links = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -67,6 +68,18 @@ export default function App() {
   const [payments, setPayments] = useState(initialData.payments)
   const [companies, setCompanies] = useState(initialData.companies)
   const [theme, setTheme] = useState(loadTheme)
+  const [appLockState, setAppLockState] = useState(() => {
+    try {
+      const record = loadAppLock()
+      return { record, unlocked: !record, error: '' }
+    } catch (issue) {
+      return {
+        record: null,
+        unlocked: false,
+        error: issue instanceof Error ? issue.message : 'Could not load saved app lock settings.'
+      }
+    }
+  })
   const [loanModal, setLoanModal] = useState(null)
   const [companyModal, setCompanyModal] = useState(null)
   const [paymentTarget, setPaymentTarget] = useState(null)
@@ -150,6 +163,19 @@ export default function App() {
     setLoans([])
     setPayments([])
   }
+  function enableAppLock(record) {
+    saveAppLock(record)
+    setAppLockState({ record, unlocked: true, error: '' })
+  }
+  function disableAppLock() {
+    removeAppLock()
+    setAppLockState({ record: null, unlocked: true, error: '' })
+  }
+
+  if (appLockState.error) return <AppLockScreen loadError={appLockState.error} />
+  if (appLockState.record && !appLockState.unlocked) {
+    return <AppLockScreen record={appLockState.record} onUnlock={() => setAppLockState(state => ({ ...state, unlocked: true }))} />
+  }
 
   return <div className="app-shell">
     <aside className="sidebar">
@@ -163,12 +189,15 @@ export default function App() {
         <Route path="/" element={<Dashboard loans={loans} payments={payments} onPay={(loan, installment) => setPaymentTarget({ loan, installment })} onAdd={() => setLoanModal({})} onEdit={loan => setLoanModal(loan)} onDelete={deleteLoan} />} />
         <Route path="/loans" element={<Loans loans={loans} payments={payments} companies={companies} onAdd={companyId => setLoanModal(companyId ? { companyId } : {})} onEdit={loan => setLoanModal(loan)} onDelete={deleteLoan} onPay={(loan, installment) => setPaymentTarget({ loan, installment })} onAddCompany={() => setCompanyModal({})} onEditCompany={company => setCompanyModal(company)} onDeleteCompany={deleteCompany} />} />
         <Route path="/payments" element={<Payments loans={loans} payments={payments} onCorrect={correctPayment} />} />
-        <Route path="/settings" element={<Settings theme={theme} onTheme={setTheme} loans={loans} payments={payments} companies={companies} onImport={importData} onDemo={loadDemo} onClearData={clearProfileData} />} />
+        <Route path="/settings" element={<Settings theme={theme} onTheme={setTheme} loans={loans} payments={payments} companies={companies} onImport={importData} onDemo={loadDemo} onClearData={clearProfileData} appLock={appLockState.record} onSetAppLock={enableAppLock} onRemoveAppLock={disableAppLock} />} />
         <Route path="*" element={<Dashboard loans={loans} payments={payments} onPay={(loan, installment) => setPaymentTarget({ loan, installment })} onAdd={() => setLoanModal({})} />} />
       </Routes>
     </main>
-    <button className="mobile-add button button-primary" onClick={() => setLoanModal({})}><Plus size={20} /><span>Add EMI</span></button>
-    <nav className="mobile-nav" aria-label="Main navigation">{links.map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}><span className="mobile-nav-icon"><Icon size={20} /></span><span>{label}</span></NavLink>)}</nav>
+    <nav className="mobile-nav" aria-label="Main navigation">
+      {links.slice(0, 2).map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}><span className="mobile-nav-icon"><Icon size={20} /></span><span>{label}</span></NavLink>)}
+      <button className="mobile-nav-add" type="button" onClick={() => setLoanModal({})} aria-label="Add EMI"><span><Plus size={20} /></span><small>Add EMI</small></button>
+      {links.slice(2).map(({ to, label, icon: Icon, end }) => <NavLink key={to} to={to} end={end} className={({ isActive }) => `mobile-nav-item ${isActive ? 'active' : ''}`}><span className="mobile-nav-icon"><Icon size={20} /></span><span>{label}</span></NavLink>)}
+    </nav>
     {loanModal && <LoanForm loan={loanModal.id ? loanModal : null} loans={loans} companies={companies} initialCompanyId={loanModal.companyId} onSave={saveLoan} onAddCompany={() => { setLoanModal(null); setCompanyModal({}) }} onClose={() => setLoanModal(null)} />}
     {companyModal && <CompanyForm company={companyModal.id ? companyModal : null} companies={companies} onSave={saveCompany} onClose={() => setCompanyModal(null)} />}
     {paymentTarget && <PaymentForm loan={paymentTarget.loan} installment={paymentTarget.installment} onConfirm={recordPayment} onClose={() => setPaymentTarget(null)} />}

@@ -78,6 +78,13 @@ export function formatCurrency(value) {
   }).format(Number(value) || 0)
 }
 
+export function getUnpaidInstallmentsForMonth(loans, month) {
+  return loans.flatMap(loan => loan.installments
+    .filter(installment => !installment.paymentId && installment.dueDate.slice(0, 7) === month)
+    .map(installment => ({ ...installment, loan })))
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+}
+
 export function summarize(loans, payments, today = localDateString()) {
   const paymentMap = new Map(payments.map(payment => [payment.id, payment]))
   const installments = loans.flatMap(loan => loan.installments.map(item => ({ ...item, loan })))
