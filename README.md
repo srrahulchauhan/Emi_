@@ -16,7 +16,7 @@ Create a production build with `npm run build`. Run the EMI scheduling and balan
 - Create, edit, view schedules for, and delete loans. Editing regenerates dates with end-of-month clamping while retaining paid installment records.
 - Organize multiple EMI loans under bank or company profiles, with profile editing and deletion that preserves linked loan/payment records.
 - Track upcoming, pending, overdue, advance, and successful installments. Five-day reminders update while the app is open; browser-closed/background notifications are not provided.
-- Record manual payments (including payments made in advance), review and filter payment history, export CSV, and correct mistaken records.
+- Record manual payments (including payments made in advance), review and filter payment history, download formatted Excel reports, and correct mistaken records.
 - View live balances, completion, due reminders, and recent monthly payment activity.
 - Switch themes and import/export a validated JSON backup. A demo-data action is available in Settings.
 

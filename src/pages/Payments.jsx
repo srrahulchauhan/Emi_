@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Download, Search, Wallet } from 'lucide-react'
 import { formatCurrency, formatDate, getInstallmentStatus } from '../utils/emi.js'
+import { exportExcelReport } from '../utils/excel.js'
 
 export default function Payments({ loans, payments, onCorrect }) {
   const [query, setQuery] = useState('')
@@ -17,20 +18,30 @@ export default function Payments({ loans, payments, onCorrect }) {
   }).sort((a, b) => b.paymentDate.localeCompare(a.paymentDate)), [payments, loans, query, month, year])
   const years = [...new Set(payments.map(item => item.paymentDate.slice(0, 4)))].sort().reverse()
 
-  function exportCsv() {
-    const columns = ['Loan name', 'Installment number', 'Amount', 'Payment date', 'Due date', 'Method', 'Status', 'Reference', 'Notes']
-    const escape = value => `"${String(value ?? '').replace(/"/g, '""')}"`
-    const content = [columns, ...rows.map(item => [item.loanName, item.number, item.amount, formatDate(item.paymentDate), formatDate(item.dueDate), item.method, item.status, item.reference, item.notes])]
-      .map(row => row.map(escape).join(',')).join('\r\n')
-    const url = URL.createObjectURL(new Blob([`\uFEFF${content}`], { type: 'text/csv;charset=utf-8' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `emiwise-payments-${new Date().toISOString().slice(0, 10)}.csv`
-    link.click()
-    URL.revokeObjectURL(url)
+  function exportExcel() {
+    exportExcelReport(`emiwise-payments-${new Date().toISOString().slice(0, 10)}.xls`, {
+      title: 'EMI Payment Report',
+      sections: [{
+        title: `Payment History (${rows.length} records)`,
+        headers: ['Loan name', 'Installment', 'Amount', 'Payment date', 'Due date', 'Method', 'Status', 'Reference', 'Notes'],
+        widths: [170, 80, 100, 100, 100, 110, 90, 120, 180],
+        numberColumns: [2],
+        rows: rows.map(item => [
+          item.loanName,
+          item.number,
+          item.amount,
+          formatDate(item.paymentDate),
+          formatDate(item.dueDate),
+          item.method,
+          item.status,
+          item.reference,
+          item.notes
+        ])
+      }]
+    })
   }
   return <div className="page-content">
-    <div className="welcome-row"><div><span className="eyebrow">YOUR TRANSACTION RECORDS</span><h1>Payment history</h1><p>Every payment, all in one place.</p></div><button className="button button-secondary" onClick={exportCsv} disabled={!rows.length}><Download size={17} /> Export CSV</button></div>
+    <div className="welcome-row"><div><span className="eyebrow">YOUR TRANSACTION RECORDS</span><h1>Payment history</h1><p>Every payment, all in one place.</p></div><button className="button button-secondary" onClick={exportExcel} disabled={!rows.length}><Download size={17} /> Download Excel</button></div>
     <section className="surface history-surface">
       <div className="history-toolbar"><div className="search-box"><Search size={17} /><input value={query} onChange={event => setQuery(event.target.value)} placeholder="Search loan, method, reference..." aria-label="Search payment history" /></div><select value={month} onChange={event => setMonth(event.target.value)} aria-label="Filter by month"><option value="">All months</option>{Array.from({ length: 12 }, (_, i) => <option key={i} value={String(i + 1).padStart(2, '0')}>{new Date(2024, i, 1).toLocaleString('en-IN', { month: 'long' })}</option>)}</select><select value={year} onChange={event => setYear(event.target.value)} aria-label="Filter by year"><option value="">All years</option>{years.map(item => <option key={item}>{item}</option>)}</select></div>
       {rows.length === 0 ? <div className="mini-empty history-empty"><span className="empty-icon"><Wallet size={20} /></span><strong>{payments.length ? 'No matching payments' : 'No payments recorded'}</strong><p>{payments.length ? 'Try changing your search or filters.' : 'Payments you record will appear here.'}</p></div> :

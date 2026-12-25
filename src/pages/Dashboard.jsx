@@ -1,6 +1,7 @@
-import { ArrowUpRight, CalendarDays, Check, CircleDollarSign, Clock3, CreditCard, Eye, Home, Pencil, Plus, Trash2, TrendingUp, Wallet } from 'lucide-react'
+import { ArrowUpRight, CalendarDays, Check, CircleDollarSign, Clock3, CreditCard, Download, Eye, Home, Pencil, Plus, Trash2, TrendingUp, Wallet } from 'lucide-react'
 import { Link, useNavigate } from 'react-router-dom'
 import { daysUntil, formatCurrency, formatDate, getInstallmentStatus, summarize } from '../utils/emi.js'
+import { exportExcelReport } from '../utils/excel.js'
 
 function MetricCard({ icon: Icon, label, value, detail, tone = 'blue', onClick }) {
   return <article
@@ -37,10 +38,88 @@ export default function Dashboard({ loans, payments, onPay, onAdd, onEdit, onDel
   const max = Math.max(...monthly.map(item => item.total), 1)
   const reminders = summary.dueSoon.sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 2)
   const recentPayments = [...payments].sort((a, b) => b.paymentDate.localeCompare(a.paymentDate)).slice(0, 3)
+  const firstReminderDays = reminders.length ? daysUntil(reminders[0].dueDate) : null
+
+  function downloadReport() {
+    const loanRows = loans.map(loan => {
+      const paidCount = loan.installments.filter(item => item.paymentId).length
+      const next = loan.installments.find(item => !item.paymentId)
+      return [
+        loan.name,
+        loan.lender || '',
+        loan.totalAmount,
+        loan.emiAmount,
+        paidCount,
+        loan.installments.length,
+        next ? formatDate(next.dueDate) : 'Completed',
+        next ? next.amount : 0
+      ]
+    })
+    const paymentRows = payments
+      .slice()
+      .sort((a, b) => b.paymentDate.localeCompare(a.paymentDate))
+      .map(payment => {
+        const loan = loans.find(item => item.id === payment.loanId)
+        const installment = loan?.installments.find(item => item.id === payment.installmentId)
+        return [
+          loan?.name || payment.loanName,
+          installment?.number ?? payment.installmentNumber,
+          payment.amount,
+          formatDate(payment.paymentDate),
+          formatDate(payment.dueDate),
+          payment.method,
+          payment.reference || '',
+          payment.notes || ''
+        ]
+      })
+
+    exportExcelReport(`emiwise-report-${new Date().toISOString().slice(0, 10)}.xls`, {
+      title: 'EMI Management Report',
+      sections: [
+        {
+          title: 'Report Summary',
+          headers: ['Metric', 'Value'],
+          widths: [220, 140],
+          numberColumns: [1],
+          rows: [
+            ['Total loan amount', loanRows.length ? summary.totalLoan : 0],
+            ['Monthly commitment', summary.monthlyCommitment],
+            ['Pending amount', summary.remaining],
+            ['Total amount paid', summary.totalPaid],
+            ['Pending / overdue EMIs', summary.pendingOverdueCount],
+            ['Advance paid', summary.advanceCount],
+            ['Loan completion', `${summary.completion}%`]
+          ]
+        },
+        {
+          title: 'Loan Portfolio',
+          headers: ['Loan name', 'Bank / lender', 'Total amount', 'Monthly EMI', 'Paid installments', 'Total installments', 'Next due', 'Next EMI amount'],
+          widths: [160, 130, 110, 110, 100, 100, 100, 110],
+          numberColumns: [2, 3, 4, 5, 7],
+          rows: loanRows
+        },
+        {
+          title: 'Payment History',
+          headers: ['Loan name', 'Installment', 'Amount', 'Payment date', 'Due date', 'Method', 'Reference', 'Notes'],
+          widths: [160, 80, 100, 100, 100, 110, 120, 180],
+          numberColumns: [1, 2],
+          rows: paymentRows
+        }
+      ]
+    })
+  }
 
   return (
     <div className="page-content">
-      <section className="hero-banner"><div><h1>EMI Manager</h1><p>Track your EMIs, get reminders and never miss a payment!</p></div><div className="hero-calendar"><CalendarDays size={42} /><span>✓</span></div></section>
+      <section className="hero-banner"><div><h1>EMI Manager</h1><p>Track your EMIs, get reminders and never miss a payment!</p></div><div className="hero-actions"><button className="hero-report-button" onClick={downloadReport}><Download size={16} /> Download report</button><div className="hero-calendar"><CalendarDays size={42} /><span>✓</span></div></div></section>
+      <section className={`reminder-strip ${reminders.length ? 'has-reminder' : 'no-reminder-soon'}`}>
+        <span className="reminder-strip-icon">{reminders.length ? <Clock3 size={18} /> : <Check size={18} />}</span>
+        <div className="reminder-strip-copy"><strong>EMI Reminder</strong>{reminders.length ?
+          <><b>{reminders[0].loan.name}</b><span>{formatCurrency(reminders[0].amount)} · Due: {formatDate(reminders[0].dueDate)}</span></> :
+          <><b>No upcoming EMIs due in the next 5 days.</b><span>You’ll see a reminder here when an EMI is coming up.</span></>}
+        </div>
+        {reminders.length ? <div className="reminder-strip-actions"><span className="reminder-strip-days">{firstReminderDays === 0 ? 'Due today' : `${firstReminderDays} ${firstReminderDays === 1 ? 'day' : 'days'} left`}</span><button className="reminder-strip-pay" aria-label={`Pay ${reminders[0].loan.name} EMI`} onClick={() => onPay(reminders[0].loan, reminders[0])}>Pay now →</button></div> : <span className="reminder-strip-check"><Check size={25} /></span>}
+      </section>
       <section className="metrics-grid">
         <MetricCard icon={CircleDollarSign} label="Total loan amount" value={formatCurrency(summary.totalLoan)} detail={`${loans.length} active ${loans.length === 1 ? 'loan' : 'loans'}`} onClick={() => navigate('/loans')} />
         <MetricCard icon={CreditCard} label="Monthly commitment" value={formatCurrency(summary.monthlyCommitment)} detail="Across all active loans" tone="violet" onClick={() => navigate('/loans')} />
@@ -59,15 +138,6 @@ export default function Dashboard({ loans, payments, onPay, onAdd, onEdit, onDel
             <div className="chart-y-labels"><span>₹{Math.round(max / 1000)}k</span><span>₹{Math.round(max / 2000)}k</span><span>₹0</span></div>
             <div className="bars">{monthly.map(item => <div className="bar-column" key={item.label}><div className="bar-holder"><span className="bar-value" style={{ height: `${item.total ? Math.max(6, (item.total / max) * 100) : 2}%` }} title={formatCurrency(item.total)} /></div><small>{item.label}</small></div>)}</div>
           </div>
-        </article>
-        <article className="surface reminder-card">
-          {reminders.length > 0 ? <div className="dashboard-reminder">
-            <div className="reminder-title"><span><Clock3 size={17} /></span><strong>EMI Reminder</strong><b>{daysUntil(reminders[0].dueDate)} Days Left</b></div>
-            <h3>{reminders[0].loan.name}</h3>
-            <p>{formatCurrency(reminders[0].amount)} <i>•</i> Due: {formatDate(reminders[0].dueDate)}</p>
-            <p className="reminder-message">Please pay your EMI in time to avoid late fees.</p>
-            <button onClick={() => onPay(reminders[0].loan, reminders[0])}>Pay Now <span>→</span></button>
-          </div> : <div className="dashboard-reminder reminder-clear"><div className="reminder-title"><span><Check size={17} /></span><strong>EMI Reminder</strong></div><h3>You’re all caught up!</h3><p>No EMIs are due in the next 5 days.</p></div>}
         </article>
       </section>
       <section className="dashboard-lists">
