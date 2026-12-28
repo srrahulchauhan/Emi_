@@ -25,6 +25,27 @@
   --danger-soft: rgba(220, 38, 38, 0.11);
   --info: #2563EB;
   --info-soft: rgba(37, 99, 235, 0.11);
+  --st-paid: #16A34A;
+  --st-paid-soft: rgba(22, 163, 74, 0.11);
+  --st-paid-border: rgba(22, 163, 74, 0.34);
+  --st-upcoming: #2563EB;
+  --st-upcoming-soft: rgba(37, 99, 235, 0.11);
+  --st-upcoming-border: rgba(37, 99, 235, 0.28);
+  --st-duetoday: #EA580C;
+  --st-duetoday-soft: rgba(234, 88, 12, 0.12);
+  --st-duetoday-border: rgba(234, 88, 12, 0.42);
+  --st-pending: #CA8A04;
+  --st-pending-soft: rgba(234, 179, 8, 0.14);
+  --st-pending-border: rgba(202, 138, 4, 0.45);
+  --st-overdue: #DC2626;
+  --st-overdue-soft: rgba(220, 38, 38, 0.11);
+  --st-overdue-border: rgba(220, 38, 38, 0.45);
+  --st-partial: #7C3AED;
+  --st-partial-soft: rgba(124, 58, 237, 0.12);
+  --st-partial-border: rgba(124, 58, 237, 0.34);
+  --st-advance: #0D9488;
+  --st-advance-soft: rgba(13, 148, 136, 0.12);
+  --st-advance-border: rgba(13, 148, 136, 0.34);
   --text: #171717;
   --text-secondary: #52525B;
   --text-muted: #71717A;
@@ -40,6 +61,8 @@
   --radius-input: 16px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 [data-theme='dark'] {
@@ -64,6 +87,27 @@
   --danger-soft: rgba(251, 113, 133, 0.14);
   --info: #60A5FA;
   --info-soft: rgba(96, 165, 250, 0.15);
+  --st-paid: #34D399;
+  --st-paid-soft: rgba(52, 211, 153, 0.15);
+  --st-paid-border: rgba(52, 211, 153, 0.4);
+  --st-upcoming: #60A5FA;
+  --st-upcoming-soft: rgba(96, 165, 250, 0.15);
+  --st-upcoming-border: rgba(96, 165, 250, 0.35);
+  --st-duetoday: #FB923C;
+  --st-duetoday-soft: rgba(251, 146, 60, 0.16);
+  --st-duetoday-border: rgba(251, 146, 60, 0.48);
+  --st-pending: #FACC15;
+  --st-pending-soft: rgba(250, 204, 21, 0.14);
+  --st-pending-border: rgba(250, 204, 21, 0.46);
+  --st-overdue: #FB7185;
+  --st-overdue-soft: rgba(251, 113, 133, 0.15);
+  --st-overdue-border: rgba(251, 113, 133, 0.5);
+  --st-partial: #C084FC;
+  --st-partial-soft: rgba(192, 132, 252, 0.16);
+  --st-partial-border: rgba(192, 132, 252, 0.42);
+  --st-advance: #2DD4BF;
+  --st-advance-soft: rgba(45, 212, 191, 0.15);
+  --st-advance-border: rgba(45, 212, 191, 0.4);
   --text: #FFFFFF;
   --text-secondary: #D4D4D8;
   --text-muted: #A1A1AA;
@@ -87,8 +131,10 @@ html,
 body,
 #root {
   min-height: 100%;
+  width: 100%;
   margin: 0;
   padding: 0;
+  overflow-x: hidden;
 }
 
 body {
@@ -100,6 +146,7 @@ body {
   -moz-osx-font-smoothing: grayscale;
   transition: background-color 0.3s ease, color 0.25s ease;
   overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
 }
 
 .tabular-nums {
@@ -168,12 +215,14 @@ body {
   width: 100%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 0 16px;
+  padding-left: max(14px, var(--safe-left));
+  padding-right: max(14px, var(--safe-right));
 }
 
 @media (min-width: 640px) {
   .page-container {
-    padding: 0 24px;
+    padding-left: max(24px, var(--safe-left));
+    padding-right: max(24px, var(--safe-right));
   }
 }
 
@@ -210,6 +259,7 @@ body {
   border: 1px solid var(--border);
   border-radius: var(--radius-card);
   box-shadow: var(--shadow-sm);
+  min-width: 0;
   transition: background-color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease, transform 0.2s ease;
 }
 
@@ -251,7 +301,7 @@ body {
   z-index: 40;
   display: flex;
   justify-content: center;
-  padding: 0 14px calc(12px + var(--safe-bottom));
+  padding: 0 max(10px, var(--safe-right)) calc(10px + var(--safe-bottom)) max(10px, var(--safe-left));
   pointer-events: none;
 }
 
@@ -260,10 +310,10 @@ body {
   width: 100%;
   max-width: 440px;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   align-items: center;
   gap: 2px;
-  padding: 7px 8px;
+  padding: 6px;
   border-radius: 999px;
   background: var(--glass-strong);
   backdrop-filter: saturate(190%) blur(28px);
@@ -285,15 +335,26 @@ body {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  padding: 8px 4px;
+  padding: 7px 2px;
+  min-width: 0;
   border-radius: 999px;
   color: var(--text-muted);
   text-decoration: none;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 600;
   letter-spacing: -0.01em;
   transition: color 0.2s ease;
   user-select: none;
+}
+
+@media (min-width: 380px) {
+  .ios-tab-item {
+    padding: 8px 4px;
+    font-size: 10.5px;
+  }
+  .ios-tabbar {
+    padding: 7px 8px;
+  }
 }
 
 .ios-tab-item.active {
@@ -311,16 +372,30 @@ body {
 /* Inputs & Controls */
 .ios-input {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   min-height: 46px;
   padding: 11px 14px;
   border-radius: var(--radius-input);
   border: 1px solid var(--border-strong);
   background: var(--card-subtle);
   color: var(--text);
-  font-size: 15px;
+  font-size: 16px;
   font-family: inherit;
   outline: none;
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
+}
+
+input[type='date'].ios-input {
+  display: block;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+@media (min-width: 640px) {
+  .ios-input {
+    font-size: 15px;
+  }
 }
 
 .ios-input:focus {
@@ -557,3 +632,122 @@ textarea:focus-visible {
   background: var(--border-strong);
   border-radius: 999px;
 }
+
+/* ============================================================
+   7-Status Color Pills & Calm Accessible Animations
+   ============================================================ */
+.st-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease;
+}
+
+.st-pill-paid { background: var(--st-paid-soft); color: var(--st-paid); border-color: var(--st-paid-border); }
+.st-pill-upcoming { background: var(--st-upcoming-soft); color: var(--st-upcoming); border-color: var(--st-upcoming-border); }
+.st-pill-duetoday { background: var(--st-duetoday-soft); color: var(--st-duetoday); border-color: var(--st-duetoday-border); }
+.st-pill-pending { background: var(--st-pending-soft); color: var(--st-pending); border-color: var(--st-pending-border); }
+.st-pill-overdue { background: var(--st-overdue-soft); color: var(--st-overdue); border-color: var(--st-overdue-border); }
+.st-pill-partial { background: var(--st-partial-soft); color: var(--st-partial); border-color: var(--st-partial-border); }
+.st-pill-advance { background: var(--st-advance-soft); color: var(--st-advance); border-color: var(--st-advance-border); }
+
+@keyframes pending-border-breathe {
+  0%, 100% {
+    border-color: var(--border);
+  }
+  50% {
+    border-color: var(--st-pending-border);
+  }
+}
+
+@keyframes due-today-glow {
+  0%, 100% {
+    border-color: var(--st-duetoday-border);
+    box-shadow: var(--shadow-sm), 0 0 0 0 rgba(234, 88, 12, 0.0);
+  }
+  50% {
+    border-color: var(--st-duetoday);
+    box-shadow: var(--shadow-sm), 0 0 0 4px var(--st-duetoday-soft);
+  }
+}
+
+@keyframes overdue-warn-pulse {
+  0%, 100% {
+    border-color: var(--st-overdue-border);
+    box-shadow: var(--shadow-sm), 0 0 0 0 rgba(220, 38, 38, 0.0);
+  }
+  50% {
+    border-color: var(--st-overdue);
+    box-shadow: var(--shadow-sm), 0 0 0 4px var(--st-overdue-soft);
+  }
+}
+
+@keyframes paid-celebrate {
+  0% {
+    box-shadow: var(--shadow-sm), 0 0 0 0 var(--st-paid-soft);
+  }
+  45% {
+    box-shadow: var(--shadow-sm), 0 0 0 8px var(--st-paid-soft);
+  }
+  100% {
+    box-shadow: var(--shadow-sm), 0 0 0 0 rgba(22, 163, 74, 0);
+  }
+}
+
+.status-card {
+  transition: background-color 0.4s ease, border-color 0.4s ease, box-shadow 0.4s ease;
+}
+
+.status-card-pending {
+  animation: pending-border-breathe 2.8s ease-in-out infinite;
+}
+
+.status-card-duetoday {
+  animation: due-today-glow 2.6s ease-in-out infinite;
+}
+
+.status-card-overdue {
+  animation: overdue-warn-pulse 2.2s ease-in-out infinite;
+}
+
+.status-card-paid {
+  border-color: var(--st-paid-border);
+}
+
+.status-card-paid-fresh {
+  border-color: var(--st-paid);
+  animation: paid-celebrate 1.4s ease-out 1;
+}
+
+.status-card-partial {
+  border-color: var(--st-partial-border);
+}
+
+.status-card-advance {
+  border-color: var(--st-advance-border);
+}
+
+.status-card-upcoming {
+  border-color: var(--border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .status-card-pending,
+  .status-card-duetoday,
+  .status-card-overdue,
+  .status-card-paid-fresh,
+  .skeleton {
+    animation: none !important;
+  }
+  .status-card-pending { border-color: var(--st-pending-border); }
+  .status-card-duetoday { border-color: var(--st-duetoday-border); }
+  .status-card-overdue { border-color: var(--st-overdue-border); }
+}
+

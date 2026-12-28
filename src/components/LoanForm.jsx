@@ -157,7 +157,7 @@ export default function LoanForm({ loan, loans = [], companies = [], initialComp
           className="rounded-[22px] p-4 border"
           style={{ background: 'var(--hero-gradient)', borderColor: 'var(--glass-border)' }}
         >
-          <div className="flex items-center justify-between gap-2 mb-3">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 mb-3">
             <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: 'var(--primary)' }}>
               <Calculator size={14} /> Live Repayment Estimate
             </span>
@@ -430,9 +430,9 @@ export default function LoanForm({ loan, loans = [], companies = [], initialComp
           </p>
         )}
 
-        <div className="flex items-center justify-end gap-2.5 pt-2">
-          <button type="button" className="ios-btn ios-btn-ghost" onClick={onClose}>Cancel</button>
-          <motion.button whileTap={{ scale: 0.97 }} type="submit" className="ios-btn ios-btn-primary">
+        <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 pt-2">
+          <button type="button" className="ios-btn ios-btn-ghost w-full sm:w-auto" onClick={onClose}>Cancel</button>
+          <motion.button whileTap={{ scale: 0.97 }} type="submit" className="ios-btn ios-btn-primary w-full sm:w-auto">
             {loan ? 'Save Changes' : 'Create Loan'}
           </motion.button>
         </div>

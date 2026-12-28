@@ -219,7 +219,7 @@ export default function Settings({
   }
 
   return (
-    <div className="space-y-5 max-w-3xl">
+    <div className="space-y-5 max-w-3xl mx-auto">
       <header className="pt-1">
         <p className="text-[12.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
           Personalize EMI Master, manage backups &amp; security
@@ -230,17 +230,17 @@ export default function Settings({
       </header>
 
       {/* User Profile Card */}
-      <section className="ios-card p-5 sm:p-6">
-        <div className="flex items-center gap-4 mb-5">
-          <Avatar name={nameInput} color={profile?.avatarColor} size={62} />
+      <section className="ios-card p-4 sm:p-6">
+        <div className="flex items-center gap-3.5 sm:gap-4 mb-5">
+          <Avatar name={nameInput} color={profile?.avatarColor} size={58} />
           <div className="min-w-0">
-            <h2 className="text-[18px] font-bold tracking-tight truncate" style={{ color: 'var(--text)' }}>
+            <h2 className="text-[17px] sm:text-[18px] font-bold tracking-tight truncate" style={{ color: 'var(--text)' }}>
               {nameInput.trim() || 'Personal Account'}
             </h2>
-            <p className="text-[13px] truncate" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-[12.5px] sm:text-[13px] truncate" style={{ color: 'var(--text-muted)' }}>
               {emailInput.trim() || 'Stored privately on this device'}
             </p>
-            <div className="flex items-center gap-2 mt-2">
+            <div className="flex flex-wrap items-center gap-2 mt-2">
               {AVATAR_COLOR_OPTIONS.map(color => (
                 <button
                   key={color}
@@ -288,7 +288,7 @@ export default function Settings({
             />
           </div>
           <div className="sm:col-span-2 flex justify-end">
-            <motion.button whileTap={{ scale: 0.96 }} type="submit" className="ios-btn ios-btn-primary ios-btn-sm">
+            <motion.button whileTap={{ scale: 0.96 }} type="submit" className="ios-btn ios-btn-primary ios-btn-sm w-full sm:w-auto">
               Save Profile
             </motion.button>
           </div>
@@ -297,35 +297,37 @@ export default function Settings({
 
       {/* Appearance & Currency */}
       <section className="ios-card divide-y" style={{ borderColor: 'var(--border)' }}>
-        <div className="p-5 flex items-center justify-between gap-4">
-          <div>
+        <div className="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="min-w-0">
             <h3 className="text-[15.5px] font-semibold" style={{ color: 'var(--text)' }}>Appearance</h3>
             <p className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>Switch between Apple Light &amp; Dark mode</p>
           </div>
-          <ThemeSwitcher theme={theme} onToggle={onToggleTheme} />
+          <div className="shrink-0">
+            <ThemeSwitcher theme={theme} onToggle={onToggleTheme} />
+          </div>
         </div>
-        <div className="p-5 flex items-center justify-between gap-4" style={{ borderColor: 'var(--border)' }}>
-          <div className="flex items-center gap-3">
-            <span className="w-10 h-10 rounded-[14px] flex items-center justify-center" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
+        <div className="p-4 sm:p-5 flex items-center justify-between gap-3" style={{ borderColor: 'var(--border)' }}>
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0" style={{ background: 'var(--primary-soft)', color: 'var(--primary)' }}>
               <IndianRupee size={18} />
             </span>
-            <div>
+            <div className="min-w-0">
               <h3 className="text-[15.5px] font-semibold" style={{ color: 'var(--text)' }}>Currency</h3>
-              <p className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>Indian Rupee (₹ · Lakh / Crore format)</p>
+              <p className="text-[12px] sm:text-[12.5px] truncate" style={{ color: 'var(--text-muted)' }}>Indian Rupee (₹ · Lakh / Crore format)</p>
             </div>
           </div>
-          <span className="status-badge status-badge-primary">INR (₹)</span>
+          <span className="status-badge status-badge-primary shrink-0">INR (₹)</span>
         </div>
       </section>
 
       {/* Notification Settings */}
-      <section className="ios-card p-5 space-y-4">
+      <section className="ios-card p-4 sm:p-5 space-y-4">
         <div className="flex items-center gap-2.5">
           <Bell size={18} style={{ color: 'var(--primary)' }} />
           <h3 className="text-[16px] font-bold tracking-tight" style={{ color: 'var(--text)' }}>Notification Settings</h3>
         </div>
-        <div className="flex items-center justify-between gap-4">
-          <div>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
             <strong className="block text-[14px]" style={{ color: 'var(--text)' }}>Upcoming EMI Reminders</strong>
             <span className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>Show alerts before each installment due date</span>
           </div>
@@ -335,13 +337,13 @@ export default function Settings({
             label="Toggle upcoming EMI reminders"
           />
         </div>
-        <div className="flex items-center justify-between gap-4">
-          <div>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-4">
+          <div className="min-w-0">
             <strong className="block text-[14px]" style={{ color: 'var(--text)' }}>Alert Lead Time</strong>
             <span className="text-[12.5px]" style={{ color: 'var(--text-muted)' }}>How many days before due date to warn</span>
           </div>
           <select
-            className="ios-input w-[130px] min-h-[38px] py-1.5 text-[13px]"
+            className="ios-input w-full sm:w-[130px] min-h-[38px] py-1.5 text-[13px] shrink-0"
             value={notifications?.daysBefore ?? 5}
             onChange={e => onUpdateNotifications({ ...notifications, daysBefore: Number(e.target.value) })}
           >

@@ -112,9 +112,9 @@ export default function Analytics({ loans, payments, theme, onAddLoan }) {
               ))}
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:w-[340px]">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full sm:w-[340px]">
               <select
-                className="ios-input"
+                className="ios-input min-w-0"
                 value={year}
                 onChange={e => setYear(e.target.value)}
                 aria-label="Filter by year"
@@ -123,7 +123,7 @@ export default function Analytics({ loans, payments, theme, onAddLoan }) {
                 {data.availableYears.map(y => <option key={y} value={y}>Year {y}</option>)}
               </select>
               <select
-                className="ios-input"
+                className="ios-input min-w-0"
                 value={loanFilter}
                 onChange={e => setLoanFilter(e.target.value)}
                 aria-label="Filter by loan"
@@ -147,28 +147,28 @@ export default function Analytics({ loans, payments, theme, onAddLoan }) {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.04 }}
-                className="ios-card p-4 sm:p-5"
+                className="ios-card p-3.5 sm:p-5 min-w-0"
               >
                 <span className="w-9 h-9 rounded-[13px] flex items-center justify-center mb-3" style={{ background: card.soft, color: card.color }}>
                   <card.icon size={18} />
                 </span>
-                <span className="block text-[11.5px] font-medium" style={{ color: 'var(--text-muted)' }}>{card.label}</span>
-                <strong className="block text-[19px] sm:text-[21px] font-bold tabular-nums tracking-tight mt-0.5 truncate" style={{ color: 'var(--text)' }}>
+                <span className="block text-[11px] sm:text-[11.5px] font-medium truncate" style={{ color: 'var(--text-muted)' }}>{card.label}</span>
+                <strong className="block text-[17px] sm:text-[21px] font-bold tabular-nums tracking-tight mt-0.5 truncate" style={{ color: 'var(--text)' }}>
                   {card.value}
                 </strong>
-                <span className="block text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{card.sub}</span>
+                <span className="block text-[11px] sm:text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>{card.sub}</span>
               </motion.div>
             ))}
           </section>
 
           {/* Consistency & Loan Closure Prediction Row */}
           <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="ios-card p-5 flex items-center justify-between gap-4">
-              <div>
+            <div className="ios-card p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4">
+              <div className="min-w-0 flex-1">
                 <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--success)' }}>
-                  <ShieldCheck size={14} /> Payment Consistency
+                  <ShieldCheck size={14} className="shrink-0" /> Payment Consistency
                 </span>
-                <h2 className="text-[28px] font-bold tabular-nums tracking-tight mt-1" style={{ color: 'var(--text)' }}>
+                <h2 className="text-[26px] sm:text-[28px] font-bold tabular-nums tracking-tight mt-1" style={{ color: 'var(--text)' }}>
                   {data.consistency}%
                 </h2>
                 <p className="text-[12.5px] mt-1" style={{ color: 'var(--text-muted)' }}>
@@ -177,15 +177,15 @@ export default function Analytics({ loans, payments, theme, onAddLoan }) {
                     : 'All upcoming payments are on track.'}
                 </p>
               </div>
-              <ProgressRing percent={data.consistency} size={96} strokeWidth={9} color={success} label="On Time" />
+              <ProgressRing percent={data.consistency} size={88} strokeWidth={9} color={success} label="On Time" />
             </div>
 
-            <div className="ios-card p-5 flex items-center justify-between gap-4">
-              <div>
+            <div className="ios-card p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-center justify-between gap-4">
+              <div className="min-w-0 flex-1">
                 <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--primary)' }}>
-                  <CalendarCheck2 size={14} /> Loan Closure Prediction
+                  <CalendarCheck2 size={14} className="shrink-0" /> Loan Closure Prediction
                 </span>
-                <h2 className="text-[24px] font-bold tracking-tight mt-1" style={{ color: 'var(--text)' }}>
+                <h2 className="text-[22px] sm:text-[24px] font-bold tracking-tight mt-1" style={{ color: 'var(--text)' }}>
                   {summary.estimatedClosureDate ? formatShortDate(summary.estimatedClosureDate) : 'Debt Free!'}
                 </h2>
                 <p className="text-[12.5px] mt-1 tabular-nums" style={{ color: 'var(--text-muted)' }}>
@@ -194,7 +194,7 @@ export default function Analytics({ loans, payments, theme, onAddLoan }) {
                     : 'No remaining active installments.'}
                 </p>
               </div>
-              <ProgressRing percent={summary.completion} size={96} strokeWidth={9} color={primary} label="Complete" />
+              <ProgressRing percent={summary.completion} size={88} strokeWidth={9} color={primary} label="Complete" />
             </div>
           </section>
 

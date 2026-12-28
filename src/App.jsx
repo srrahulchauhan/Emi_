@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { NavLink, Route, Routes, useLocation } from 'react-router-dom'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import {
   AlertTriangle,
   BarChart3,
@@ -90,7 +90,9 @@ export default function App() {
   const [notifOpen, setNotifOpen] = useState(false)
   const [confirmDialog, setConfirmDialog] = useState(null)
   const [toast, setToast] = useState(null)
+  const [recentlyPaidId, setRecentlyPaidId] = useState(null)
   const toastTimer = useRef(null)
+  const recentPaidTimer = useRef(null)
   const location = useLocation()
 
   const reminderDays = notifications?.enabled === false ? 0 : (notifications?.daysBefore ?? 5)
@@ -245,6 +247,9 @@ export default function App() {
       )
     } : item))
     setPaymentTarget(null)
+    if (recentPaidTimer.current) window.clearTimeout(recentPaidTimer.current)
+    setRecentlyPaidId(installment.id)
+    recentPaidTimer.current = window.setTimeout(() => setRecentlyPaidId(null), 3200)
     notify(
       isFull
         ? (payment.paymentType === 'Advance' ? 'Advance payment recorded' : 'EMI marked as paid')
@@ -328,6 +333,7 @@ export default function App() {
   }
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="app-shell">
       <div className="app-ambient" />
 
@@ -466,6 +472,7 @@ export default function App() {
                       loans={loans}
                       payments={payments}
                       reminderDays={reminderDays || 5}
+                      recentlyPaidId={recentlyPaidId}
                       onPay={openPayModal}
                       onCorrect={correctPayment}
                       onAddLoan={() => setLoanModal({})}
@@ -713,5 +720,6 @@ export default function App() {
       <ConfirmDialog dialog={confirmDialog} onClose={() => setConfirmDialog(null)} />
       <Toast toast={toast} />
     </div>
+    </MotionConfig>
   )
 }

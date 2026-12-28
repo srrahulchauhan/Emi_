@@ -88,7 +88,7 @@ export default function LoanDetailsSheet({
 
         {/* Principal vs Interest split bar */}
         <div className="p-4 rounded-2xl border" style={{ background: 'var(--card-subtle)', borderColor: 'var(--border)' }}>
-          <div className="flex items-center justify-between text-[12.5px] mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-1 text-[12.5px] mb-2">
             <span className="font-semibold flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
               <CategoryIcon category={loan.category} size={15} /> Repayment Split (Scheduled)
             </span>
@@ -110,7 +110,7 @@ export default function LoanDetailsSheet({
               }}
             />
           </div>
-          <div className="flex justify-between mt-2 text-[12px] tabular-nums">
+          <div className="flex flex-wrap justify-between gap-x-4 gap-y-1 mt-2 text-[12px] tabular-nums">
             <span style={{ color: 'var(--primary)' }}>Principal: <strong>{formatCurrency(metrics.totalPrincipalScheduled)}</strong></span>
             <span style={{ color: 'var(--warning)' }}>Interest: <strong>{formatCurrency(metrics.totalInterestScheduled)}</strong></span>
           </div>
@@ -131,7 +131,7 @@ export default function LoanDetailsSheet({
           <motion.button whileTap={{ scale: 0.96 }} type="button" className="ios-btn ios-btn-secondary ios-btn-sm" onClick={() => onToggleCloseLoan(loan)}>
             {loan.status === 'closed' ? <><RotateCcw size={14} /> Reopen Loan</> : <><CheckCircle2 size={14} /> Close Loan</>}
           </motion.button>
-          <motion.button whileTap={{ scale: 0.96 }} type="button" className="ios-btn ios-btn-danger ios-btn-sm ml-auto" onClick={() => onDelete(loan)}>
+          <motion.button whileTap={{ scale: 0.96 }} type="button" className="ios-btn ios-btn-danger ios-btn-sm sm:ml-auto" onClick={() => onDelete(loan)}>
             <Trash2 size={14} /> Delete
           </motion.button>
         </div>
@@ -155,7 +155,7 @@ export default function LoanDetailsSheet({
               return (
                 <div
                   key={item.id}
-                  className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 p-3 rounded-2xl border"
+                  className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sm:gap-3 p-3 rounded-2xl border"
                   style={{
                     background: isNext ? 'var(--primary-soft)' : 'var(--card-subtle)',
                     borderColor: isNext ? 'var(--primary)' : 'transparent'
@@ -169,7 +169,7 @@ export default function LoanDetailsSheet({
                       {String(item.number).padStart(2, '0')}
                     </span>
                     <div className="min-w-0">
-                      <div className="text-[13.5px] font-semibold flex items-center gap-1.5" style={{ color: 'var(--text)' }}>
+                      <div className="text-[13.5px] font-semibold flex items-center gap-1.5 flex-wrap" style={{ color: 'var(--text)' }}>
                         <span>{formatShortDate(item.dueDate)}</span>
                         {isNext && <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'var(--primary)', color: 'var(--primary-ink)' }}>NEXT</span>}
                       </div>
@@ -179,21 +179,23 @@ export default function LoanDetailsSheet({
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 ml-auto shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 shrink-0 pl-11 sm:pl-0">
                     <strong className="text-[13.5px] font-semibold tabular-nums" style={{ color: 'var(--text)' }}>
                       {formatCurrency(item.amount)}
                     </strong>
-                    <StatusBadge status={status} />
-                    {canPay && (
-                      <motion.button
-                        whileTap={{ scale: 0.94 }}
-                        type="button"
-                        onClick={() => onPay(loan, item, paidSum)}
-                        className="ios-btn ios-btn-primary ios-btn-sm py-1 px-3 min-h-[30px] text-[12px]"
-                      >
-                        Pay
-                      </motion.button>
-                    )}
+                    <div className="flex items-center gap-2">
+                      <StatusBadge status={status} />
+                      {canPay && (
+                        <motion.button
+                          whileTap={{ scale: 0.94 }}
+                          type="button"
+                          onClick={() => onPay(loan, item, paidSum)}
+                          className="ios-btn ios-btn-primary ios-btn-sm py-1 px-3 min-h-[30px] text-[12px]"
+                        >
+                          Pay
+                        </motion.button>
+                      )}
+                    </div>
                   </div>
                 </div>
               )

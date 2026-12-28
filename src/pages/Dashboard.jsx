@@ -112,30 +112,30 @@ export default function Dashboard({
   return (
     <div className="space-y-5">
       {/* iOS Header */}
-      <header className="flex items-center justify-between gap-3 pt-1">
+      <header className="flex items-center justify-between gap-2.5 sm:gap-3 pt-1">
         <div className="min-w-0">
-          <p className="text-[12.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
+          <p className="text-[12px] sm:text-[12.5px] font-medium truncate" style={{ color: 'var(--text-muted)' }}>
             {currentDateLabel}
           </p>
-          <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight leading-tight truncate" style={{ color: 'var(--text)' }}>
+          <h1 className="text-[22px] sm:text-[30px] font-bold tracking-tight leading-tight truncate" style={{ color: 'var(--text)' }}>
             {displayName ? `${greeting}, ${displayName}` : greeting}
           </h1>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <div className="lg:hidden">
             <ThemeSwitcher theme={theme} onToggle={onToggleTheme} compact />
           </div>
           <motion.button
             whileTap={{ scale: 0.92 }}
             type="button"
-            className="ios-icon-btn"
+            className="ios-icon-btn w-9 h-9 sm:w-10 sm:h-10"
             onClick={onOpenNotifications}
             aria-label={`Notifications (${reminders.length + summary.overdueCount})`}
           >
-            <Bell size={18} />
+            <Bell size={17} />
             {(reminders.length + summary.overdueCount) > 0 && (
               <span
-                className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center text-white"
+                className="absolute -top-0.5 -right-0.5 min-w-[17px] h-[17px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center text-white"
                 style={{ background: summary.overdueCount > 0 ? dangerColor : primaryColor }}
               >
                 {reminders.length + summary.overdueCount}
@@ -149,7 +149,7 @@ export default function Dashboard({
             className="bg-transparent border-0 p-0 cursor-pointer rounded-full"
             aria-label="Open profile"
           >
-            <Avatar name={profile?.name} color={profile?.avatarColor} size={40} />
+            <Avatar name={profile?.name} color={profile?.avatarColor} size={38} />
           </motion.button>
         </div>
       </header>
@@ -159,48 +159,48 @@ export default function Dashboard({
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-        className="ios-hero-card p-5 sm:p-7"
+        className="ios-hero-card p-4 sm:p-7"
       >
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
           <div className="flex-1 min-w-0">
-            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: 'var(--primary)' }}>
+            <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-[12px] font-semibold uppercase tracking-wider" style={{ color: 'var(--primary)' }}>
               Total Outstanding Loan
             </span>
-            <div className="text-[36px] sm:text-[44px] font-bold tracking-tight leading-none mt-2" style={{ color: 'var(--text)' }}>
+            <div className="text-[clamp(28px,8vw,44px)] font-bold tracking-tight leading-tight mt-1.5 sm:mt-2 break-words" style={{ color: 'var(--text)' }}>
               <AnimatedNumber value={summary.remaining} formatter={formatCurrency} />
             </div>
-            <p className="text-[13px] mt-2" style={{ color: 'var(--text-muted)' }}>
+            <p className="text-[12.5px] sm:text-[13px] mt-1.5" style={{ color: 'var(--text-muted)' }}>
               {summary.activeLoansCount} active {summary.activeLoansCount === 1 ? 'loan' : 'loans'}
               {summary.estimatedClosureDate ? ` · Est. closure ${formatShortDate(summary.estimatedClosureDate)}` : ''}
             </p>
 
-            <div className="grid grid-cols-3 gap-3 sm:gap-6 mt-6 pt-5 border-t" style={{ borderColor: 'var(--glass-border)' }}>
-              <div>
-                <span className="block text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Total Loan</span>
-                <strong className="text-[14.5px] sm:text-[17px] font-bold tabular-nums" style={{ color: 'var(--text)' }}>
+            <div className="grid grid-cols-3 gap-2 sm:gap-6 mt-5 pt-4 border-t" style={{ borderColor: 'var(--glass-border)' }}>
+              <div className="min-w-0">
+                <span className="block text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: 'var(--text-muted)' }}>Total Loan</span>
+                <strong className="block text-[13.5px] sm:text-[17px] font-bold tabular-nums truncate" style={{ color: 'var(--text)' }}>
                   {formatCompactCurrency(summary.totalLoan)}
                 </strong>
               </div>
-              <div>
-                <span className="block text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Amount Paid</span>
-                <strong className="text-[14.5px] sm:text-[17px] font-bold tabular-nums" style={{ color: 'var(--success)' }}>
+              <div className="min-w-0">
+                <span className="block text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: 'var(--text-muted)' }}>Amount Paid</span>
+                <strong className="block text-[13.5px] sm:text-[17px] font-bold tabular-nums truncate" style={{ color: 'var(--success)' }}>
                   {formatCompactCurrency(summary.totalPaid)}
                 </strong>
               </div>
-              <div>
-                <span className="block text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Remaining</span>
-                <strong className="text-[14.5px] sm:text-[17px] font-bold tabular-nums" style={{ color: 'var(--primary)' }}>
+              <div className="min-w-0">
+                <span className="block text-[10.5px] sm:text-[11px] font-medium truncate" style={{ color: 'var(--text-muted)' }}>Remaining</span>
+                <strong className="block text-[13.5px] sm:text-[17px] font-bold tabular-nums truncate" style={{ color: 'var(--primary)' }}>
                   {formatCompactCurrency(summary.remaining)}
                 </strong>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-row md:flex-col items-center justify-between md:justify-center gap-4 shrink-0">
+          <div className="flex flex-wrap sm:flex-nowrap md:flex-col items-center justify-between md:justify-center gap-3 sm:gap-4 shrink-0">
             <ProgressRing
               percent={summary.completion}
-              size={134}
-              strokeWidth={12}
+              size={112}
+              strokeWidth={10}
               color={primaryColor}
               label="Repaid"
             />
@@ -208,7 +208,7 @@ export default function Dashboard({
               whileTap={{ scale: 0.96 }}
               type="button"
               onClick={onAddLoan}
-              className="ios-btn ios-btn-primary ios-btn-sm"
+              className="ios-btn ios-btn-primary ios-btn-sm shrink-0"
             >
               <Plus size={16} /> Add Loan
             </motion.button>
@@ -416,13 +416,13 @@ export default function Dashboard({
             </div>
 
             {/* Loan Distribution */}
-            <div className="ios-card p-5">
+            <div className="ios-card p-4 sm:p-5">
               <div className="mb-4">
                 <h2 className="text-[16px] font-bold tracking-tight" style={{ color: 'var(--text)' }}>Loan Distribution</h2>
                 <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Share of total portfolio by loan</p>
               </div>
-              <div className="h-[220px] w-full flex flex-col sm:flex-row items-center gap-4">
-                <div className="w-full sm:w-[55%] h-full">
+              <div className="w-full flex flex-col sm:flex-row sm:h-[220px] items-center gap-4">
+                <div className="w-full sm:w-[55%] h-[190px] sm:h-full shrink-0">
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
@@ -485,13 +485,13 @@ export default function Dashboard({
           </section>
 
           {/* Yearly Repayment Progress */}
-          <section className="ios-card p-5">
-            <div className="flex items-center justify-between mb-4">
+          <section className="ios-card p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h2 className="text-[16px] font-bold tracking-tight" style={{ color: 'var(--text)' }}>Yearly Repayment Progress</h2>
                 <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Annual scheduled vs paid installments</p>
               </div>
-              <span className="status-badge status-badge-primary">
+              <span className="status-badge status-badge-primary shrink-0">
                 {analytics.consistency}% Consistency
               </span>
             </div>

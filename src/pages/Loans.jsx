@@ -76,11 +76,11 @@ export default function Loans({
             My Loans
           </h1>
         </div>
-        <div className="flex items-center gap-2">
-          <motion.button whileTap={{ scale: 0.96 }} type="button" onClick={onAddCompany} className="ios-btn ios-btn-secondary ios-btn-sm">
+        <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
+          <motion.button whileTap={{ scale: 0.96 }} type="button" onClick={onAddCompany} className="ios-btn ios-btn-secondary ios-btn-sm flex-1 sm:flex-none">
             <Building2 size={15} /> Lenders
           </motion.button>
-          <motion.button whileTap={{ scale: 0.96 }} type="button" onClick={() => onAdd()} className="ios-btn ios-btn-primary ios-btn-sm">
+          <motion.button whileTap={{ scale: 0.96 }} type="button" onClick={() => onAdd()} className="ios-btn ios-btn-primary ios-btn-sm flex-1 sm:flex-none">
             <Plus size={16} /> Add New Loan
           </motion.button>
         </div>
@@ -90,7 +90,7 @@ export default function Loans({
       {loans.length > 0 && (
         <div className="space-y-3">
           <div className="flex flex-col sm:flex-row gap-3">
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-0">
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: 'var(--text-muted)' }} />
               <input
                 className="ios-input pl-10"
@@ -101,7 +101,7 @@ export default function Loans({
               />
             </div>
             <div
-              className="grid grid-cols-3 gap-1 p-1 rounded-full shrink-0"
+              className="grid grid-cols-3 gap-1 p-1 rounded-full shrink-0 w-full sm:w-auto"
               style={{ background: 'var(--card)', border: '1px solid var(--border)' }}
             >
               {[
@@ -113,7 +113,7 @@ export default function Loans({
                   key={tab.id}
                   type="button"
                   onClick={() => setStatusFilter(tab.id)}
-                  className="relative px-3.5 py-2 rounded-full text-[12.5px] font-semibold cursor-pointer border-0 bg-transparent transition-colors"
+                  className="relative px-2 sm:px-3.5 py-2 rounded-full text-[11.5px] sm:text-[12.5px] font-semibold cursor-pointer border-0 bg-transparent transition-colors whitespace-nowrap"
                   style={{ color: statusFilter === tab.id ? 'var(--primary-ink)' : 'var(--text-muted)' }}
                 >
                   {statusFilter === tab.id && (
@@ -304,7 +304,7 @@ export default function Loans({
                 </div>
 
                 {/* Card Actions */}
-                <div className="flex items-center justify-between gap-2 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t" style={{ borderColor: 'var(--border)' }}>
                   <div className="flex items-center gap-1">
                     <motion.button whileTap={{ scale: 0.9 }} type="button" onClick={() => onViewDetails(loan)} className="ios-icon-btn w-9 h-9" title="View details" aria-label={`View details for ${loan.name}`}>
                       <Eye size={15} />
@@ -324,7 +324,7 @@ export default function Loans({
                       whileTap={{ scale: 0.95 }}
                       type="button"
                       onClick={() => onPay(loan, next, 0)}
-                      className="ios-btn ios-btn-primary ios-btn-sm"
+                      className="ios-btn ios-btn-primary ios-btn-sm shrink-0"
                     >
                       Pay EMI
                     </motion.button>
@@ -333,7 +333,7 @@ export default function Loans({
                       whileTap={{ scale: 0.95 }}
                       type="button"
                       onClick={() => onViewDetails(loan)}
-                      className="ios-btn ios-btn-secondary ios-btn-sm"
+                      className="ios-btn ios-btn-secondary ios-btn-sm shrink-0"
                     >
                       Details
                     </motion.button>

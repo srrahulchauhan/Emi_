@@ -3,11 +3,15 @@ import {
   addMonthsClamped,
   buildAmortizationSchedule,
   buildCalendarMonth,
+  buildYearOverview,
   calculateMonthlyEmi,
   computeAnalytics,
   createInstallments,
+  getDetailedInstallmentStatus,
   getInstallmentStatus,
+  getRelativeDateLabel,
   getUnpaidInstallmentsForMonth,
+  groupInstallmentsByDate,
   summarize,
   validateBackup
 } from './emi.js'
@@ -25,6 +29,50 @@ describe('EMI schedule and balances', () => {
     expect(getInstallmentStatus(due('2025-06-15'), '2025-06-10')).toBe('Pending')
     expect(getInstallmentStatus(due('2025-06-10'), '2025-06-10')).toBe('Pending')
     expect(getInstallmentStatus(due('2025-06-09'), '2025-06-10')).toBe('Overdue')
+  })
+
+  it('assigns all 7 detailed statuses accurately and never marks paid EMIs overdue', () => {
+    const base = date => ({ dueDate: date, amount: 1000, paymentId: null })
+    expect(getDetailedInstallmentStatus(base('2026-12-20'), '2026-12-10')).toBe('Upcoming')
+    expect(getDetailedInstallmentStatus(base('2026-12-15'), '2026-12-10')).toBe('Pending')
+    expect(getDetailedInstallmentStatus(base('2026-12-10'), '2026-12-10')).toBe('DueToday')
+    expect(getDetailedInstallmentStatus(base('2026-12-09'), '2026-12-10')).toBe('Overdue')
+    expect(getDetailedInstallmentStatus(base('2026-12-10'), '2026-12-10', null, 400)).toBe('Partial')
+    expect(getDetailedInstallmentStatus(
+      { dueDate: '2026-12-20', amount: 1000, paymentId: 'p1' },
+      '2026-12-10',
+      { id: 'p1', paymentDate: '2026-12-09', paymentType: 'Advance' }
+    )).toBe('Advance')
+    // Past due date with payment record must ALWAYS be Paid, never Overdue
+    expect(getDetailedInstallmentStatus(
+      { dueDate: '2026-11-01', amount: 1000, paymentId: 'p2' },
+      '2026-12-10',
+      { id: 'p2', paymentDate: '2026-11-05', paymentType: 'Regular' }
+    )).toBe('Paid')
+  })
+
+  it('computes relative date labels, timeline groups, and 12-month year overview', () => {
+    expect(getRelativeDateLabel('2026-12-10', '2026-12-10')).toBe('Today')
+    expect(getRelativeDateLabel('2026-12-11', '2026-12-10')).toBe('Tomorrow')
+    expect(getRelativeDateLabel('2026-12-09', '2026-12-10')).toBe('Yesterday')
+    expect(getRelativeDateLabel('2026-12-14', '2026-12-10')).toBe('In 4 days')
+    expect(getRelativeDateLabel('2026-12-07', '2026-12-10')).toBe('3 days ago')
+
+    const items = [
+      { id: 'a', dueDate: '2026-12-10', amount: 500, remainingAmount: 500, paidAmount: 0, detailedStatus: 'DueToday' },
+      { id: 'b', dueDate: '2026-12-10', amount: 700, remainingAmount: 0, paidAmount: 700, detailedStatus: 'Paid' },
+      { id: 'c', dueDate: '2026-01-05', amount: 1000, remainingAmount: 1000, paidAmount: 0, detailedStatus: 'Overdue' }
+    ]
+    const groups = groupInstallmentsByDate(items, '2026-12-10')
+    expect(groups).toHaveLength(2)
+    expect(groups[1].totalAmount).toBe(1200)
+    expect(groups[1].isToday).toBe(true)
+
+    const overview = buildYearOverview(2026, items, '2026-12-10')
+    expect(overview).toHaveLength(12)
+    expect(overview[0].counts.overdue).toBe(1)
+    expect(overview[11].counts.duetoday).toBe(1)
+    expect(overview[11].counts.paid).toBe(1)
   })
 
   it('changes an advance payment to success on its due date', () => {

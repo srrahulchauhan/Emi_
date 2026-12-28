@@ -202,8 +202,51 @@ export function getInstallmentStatus(installment, today = localDateString(), pay
   return 'Upcoming'
 }
 
+export function getDetailedInstallmentStatus(
+  installment,
+  today = localDateString(),
+  payment = null,
+  partialPaid = 0,
+  reminderDays = 5
+) {
+  const due = parseDate(installment.dueDate)
+  const current = parseDate(today)
+  const amount = Number(installment.amount) || 0
+
+  // Paid records ALWAYS take precedence over due date — never show overdue for already-paid EMIs.
+  if (installment.paymentId && payment) {
+    const isAdvance = payment.paymentType === 'Advance' ||
+      (payment.paymentDate && payment.paymentDate < installment.dueDate)
+    return due && current && isAdvance && current < due ? 'Advance' : 'Paid'
+  }
+
+  if (installment.paymentId && !payment) {
+    return 'Paid'
+  }
+
+  if (partialPaid > 0 && partialPaid >= amount - 0.01) {
+    const isAdvance = payment?.paymentType === 'Advance' ||
+      (payment?.paymentDate && payment.paymentDate < installment.dueDate)
+    return due && current && isAdvance && current < due ? 'Advance' : 'Paid'
+  }
+
+  if (partialPaid > 0 && partialPaid < amount - 0.01) {
+    return 'Partial'
+  }
+
+  if (!due || !current) return 'Upcoming'
+  const days = Math.round((due - current) / 86400000)
+  if (days < 0) return 'Overdue'
+  if (days === 0) return 'DueToday'
+  if (days <= reminderDays) return 'Pending'
+  return 'Upcoming'
+}
+
 export function getStatusLabel(status) {
-  if (status === 'Success') return 'Paid'
+  if (status === 'Success' || status === 'Paid') return 'Paid'
+  if (status === 'DueToday') return 'Due Today'
+  if (status === 'Partial') return 'Partial'
+  if (status === 'Advance') return 'Advance'
   return status || 'Upcoming'
 }
 
@@ -212,6 +255,16 @@ export function daysUntil(dateValue, today = localDateString()) {
   const current = parseDate(today)
   if (!date || !current) return null
   return Math.round((date - current) / 86400000)
+}
+
+export function getRelativeDateLabel(dateValue, today = localDateString()) {
+  const diff = daysUntil(dateValue, today)
+  if (diff === null) return ''
+  if (diff === 0) return 'Today'
+  if (diff === 1) return 'Tomorrow'
+  if (diff === -1) return 'Yesterday'
+  if (diff > 1) return `In ${diff} days`
+  return `${Math.abs(diff)} days ago`
 }
 
 export function formatCurrency(value) {
@@ -350,7 +403,8 @@ export function summarize(loans, payments, today = localDateString(), reminderDa
     const remainingAmount = Math.max(0, Math.round(((Number(item.amount) || 0) - paidAmount) * 100) / 100)
     const primaryPayment = paymentMap.get(item.paymentId) || (instPayments.length ? instPayments[0] : null)
     const status = getInstallmentStatus(item, today, primaryPayment, paidAmount)
-    return { ...item, loan, paidAmount, remainingAmount, instPayments, status, primaryPayment }
+    const detailedStatus = getDetailedInstallmentStatus(item, today, primaryPayment, paidAmount, reminderDays)
+    return { ...item, loan, paidAmount, remainingAmount, instPayments, status, detailedStatus, primaryPayment }
   }))
 
   const activeLoans = loans.filter(loan => loan.status !== 'closed')
@@ -363,12 +417,14 @@ export function summarize(loans, payments, today = localDateString(), reminderDa
     return days !== null && days >= 0 && days <= reminderDays
   })
 
-  const overdue = installments.filter(item => item.loan.status !== 'closed' && item.status === 'Overdue')
+  const overdue = installments.filter(item => item.loan.status !== 'closed' && item.detailedStatus === 'Overdue')
+  const dueToday = installments.filter(item => item.loan.status !== 'closed' && item.detailedStatus === 'DueToday')
   const pending = installments.filter(item => item.loan.status !== 'closed' && item.status === 'Pending')
-  const partial = installments.filter(item => item.loan.status !== 'closed' && item.status === 'Partial')
-  const paid = installments.filter(item => item.status === 'Success' || item.status === 'Advance')
-  const advance = installments.filter(item => item.status === 'Advance')
-  const upcoming = installments.filter(item => item.loan.status !== 'closed' && item.status === 'Upcoming')
+  const pendingOnly = installments.filter(item => item.loan.status !== 'closed' && item.detailedStatus === 'Pending')
+  const partial = installments.filter(item => item.loan.status !== 'closed' && item.detailedStatus === 'Partial')
+  const paid = installments.filter(item => item.detailedStatus === 'Paid' || item.detailedStatus === 'Advance')
+  const advance = installments.filter(item => item.detailedStatus === 'Advance')
+  const upcoming = installments.filter(item => item.loan.status !== 'closed' && item.detailedStatus === 'Upcoming')
 
   const pendingOverdue = installments.filter(item => {
     if (item.loan.status === 'closed') return false
@@ -410,14 +466,18 @@ export function summarize(loans, payments, today = localDateString(), reminderDa
     totalInterestScheduled: Math.round(totalInterestScheduled * 100) / 100,
     pendingOverdueCount: pendingOverdue.length,
     pendingCount: pending.length,
+    pendingOnlyCount: pendingOnly.length,
+    dueTodayCount: dueToday.length,
     overdueCount: overdue.length,
     partialCount: partial.length,
     paidCount: paid.length,
     upcomingCount: upcoming.length,
     advanceCount: advance.length,
     dueSoon,
+    dueToday,
     overdue,
     pending,
+    pendingOnly,
     partial,
     paid,
     advance,
@@ -602,14 +662,16 @@ export function buildCalendarMonth(year, monthIndex, installments = [], today = 
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${monthKey}-${String(day).padStart(2, '0')}`
     const items = byDate.get(dateStr) || []
-    const statuses = new Set(items.map(i => i.status))
-    // Determine primary dot color per prompt: Green=Paid, Orange=Upcoming/Pending, Red=Overdue, Blue=Advance
+    const statuses = new Set(items.map(i => i.detailedStatus || getDetailedInstallmentStatus(i, today, i.primaryPayment, i.paidAmount || 0)))
+    // Priority: Overdue (Red) > DueToday (Orange) > Pending (Yellow) > Partial (Purple) > Upcoming (Blue) > Advance (Teal) > Paid (Green)
     let dotType = null
     if (statuses.has('Overdue')) dotType = 'overdue'
-    else if (statuses.has('Pending') || statuses.has('Upcoming')) dotType = 'upcoming'
+    else if (statuses.has('DueToday')) dotType = 'duetoday'
+    else if (statuses.has('Pending')) dotType = 'pending'
     else if (statuses.has('Partial')) dotType = 'partial'
+    else if (statuses.has('Upcoming')) dotType = 'upcoming'
     else if (statuses.has('Advance')) dotType = 'advance'
-    else if (statuses.has('Success')) dotType = 'paid'
+    else if (statuses.has('Paid') || statuses.has('Success')) dotType = 'paid'
 
     cells.push({
       empty: false,
@@ -623,6 +685,63 @@ export function buildCalendarMonth(year, monthIndex, installments = [], today = 
     })
   }
   return cells
+}
+
+export function groupInstallmentsByDate(installments = [], today = localDateString()) {
+  const map = new Map()
+  for (const inst of installments) {
+    if (!inst?.dueDate) continue
+    const list = map.get(inst.dueDate) || []
+    list.push(inst)
+    map.set(inst.dueDate, list)
+  }
+  return [...map.entries()]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, items]) => ({
+      date,
+      isToday: date === today,
+      relativeLabel: getRelativeDateLabel(date, today),
+      items,
+      totalAmount: Math.round(items.reduce((s, i) => s + (Number(i.amount) || 0), 0) * 100) / 100,
+      remainingAmount: Math.round(items.reduce((s, i) => s + (Number(i.remainingAmount) || 0), 0) * 100) / 100
+    }))
+}
+
+export function buildYearOverview(year, installments = [], today = localDateString()) {
+  const y = Number(year)
+  return Array.from({ length: 12 }, (_, monthIndex) => {
+    const key = `${y}-${String(monthIndex + 1).padStart(2, '0')}`
+    const monthLabel = new Date(y, monthIndex, 1).toLocaleDateString('en-IN', { month: 'short' })
+    const fullLabel = new Date(y, monthIndex, 1).toLocaleDateString('en-IN', { month: 'long' })
+    const items = installments.filter(i => i.dueDate?.startsWith(key))
+    const counts = { paid: 0, advance: 0, partial: 0, duetoday: 0, pending: 0, overdue: 0, upcoming: 0 }
+    let scheduled = 0
+    let paidAmt = 0
+    for (const item of items) {
+      const ds = item.detailedStatus || getDetailedInstallmentStatus(item, today, item.primaryPayment, item.paidAmount || 0)
+      scheduled += Number(item.amount) || 0
+      paidAmt += Number(item.paidAmount) || 0
+      if (ds === 'Paid') counts.paid++
+      else if (ds === 'Advance') counts.advance++
+      else if (ds === 'Partial') counts.partial++
+      else if (ds === 'DueToday') counts.duetoday++
+      else if (ds === 'Pending') counts.pending++
+      else if (ds === 'Overdue') counts.overdue++
+      else counts.upcoming++
+    }
+    const progress = scheduled > 0 ? Math.min(100, Math.round((paidAmt / scheduled) * 100)) : 0
+    return {
+      monthIndex,
+      key,
+      monthLabel,
+      fullLabel,
+      total: items.length,
+      counts,
+      scheduled: Math.round(scheduled * 100) / 100,
+      paidAmount: Math.round(paidAmt * 100) / 100,
+      progress
+    }
+  })
 }
 
 export function validateBackup(data) {

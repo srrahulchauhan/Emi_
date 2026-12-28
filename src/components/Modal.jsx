@@ -42,7 +42,7 @@ export default function Modal({ title, subtitle = '', onClose, children, wide = 
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 50, opacity: 0, scale: 0.97 }}
             transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-            className={`w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'} max-h-[92vh] sm:max-h-[88vh] flex flex-col rounded-t-[28px] sm:rounded-[28px] overflow-hidden`}
+            className={`w-full ${wide ? 'sm:max-w-2xl' : 'sm:max-w-lg'} max-h-[92dvh] sm:max-h-[88dvh] flex flex-col rounded-t-[28px] sm:rounded-[28px] overflow-hidden`}
             style={{
               background: 'var(--card)',
               border: '1px solid var(--glass-border)',
@@ -56,13 +56,13 @@ export default function Modal({ title, subtitle = '', onClose, children, wide = 
             </div>
 
             <header
-              className="flex items-start justify-between gap-3 px-5 sm:px-6 pt-3 sm:pt-5 pb-3.5 shrink-0 border-b"
+              className="flex items-start justify-between gap-3 px-4 sm:px-6 pt-3 sm:pt-5 pb-3.5 shrink-0 border-b"
               style={{ borderColor: 'var(--border)' }}
             >
               <div className="min-w-0">
-                <h2 className="text-[19px] font-bold tracking-tight" style={{ color: 'var(--text)' }}>{title}</h2>
+                <h2 className="text-[18px] sm:text-[19px] font-bold tracking-tight truncate" style={{ color: 'var(--text)' }}>{title}</h2>
                 {subtitle && (
-                  <p className="text-[13px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{subtitle}</p>
+                  <p className="text-[12.5px] sm:text-[13px] mt-0.5 truncate" style={{ color: 'var(--text-muted)' }}>{subtitle}</p>
                 )}
               </div>
               <motion.button
@@ -76,7 +76,7 @@ export default function Modal({ title, subtitle = '', onClose, children, wide = 
               </motion.button>
             </header>
 
-            <div className="sheet-scroll overflow-y-auto px-5 sm:px-6 py-5 flex-1">
+            <div className="sheet-scroll overflow-y-auto px-4 sm:px-6 py-4 sm:py-5 flex-1">
               {children}
             </div>
           </motion.section>
