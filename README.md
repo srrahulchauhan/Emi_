@@ -1,6 +1,6 @@
-# Emiwise — EMI Management Dashboard
+# EMI Master — Premium iOS Finance App
 
-A mobile-first personal EMI tracker built with React, JavaScript, Vite, Tailwind CSS, React Router, and Lucide React. Loans, installment schedules, payment records, and the chosen theme are persisted in browser `localStorage`; there is no backend or payment gateway.
+A calm, Apple iOS 18/26 Liquid Glass-inspired EMI management and personal finance web application built with React, JavaScript, Tailwind CSS, Lucide React, Recharts, and Framer Motion. All data is persisted locally in `localStorage` with offline PWA readiness — no backend or paid APIs required.
 
 ## Run locally
 
@@ -9,15 +9,16 @@ npm install
 npm run dev
 ```
 
-Create a production build with `npm run build`. Run the EMI scheduling and balance tests with `npm test`.
+Build for production with `npm run build`. Run the unit test suite with `npm test`.
 
-## What it does
+## Key Features
 
-- Create, edit, view schedules for, and delete loans. Editing regenerates dates with end-of-month clamping while retaining paid installment records.
-- Organize multiple EMI loans under bank or company profiles, with profile editing and deletion that preserves linked loan/payment records.
-- Track upcoming, pending, overdue, advance, and successful installments. Five-day reminders update while the app is open; browser-closed/background notifications are not provided.
-- Record manual payments (including payments made in advance), review and filter payment history, download formatted Excel reports, and correct mistaken records.
-- View live balances, completion, due reminders, and recent monthly payment activity.
-- Switch themes and import/export a validated JSON backup. A demo-data action is available in Settings.
-
-Payment records are manual bookkeeping only and never initiate a transfer.
+- **Apple iOS Design System**: Frosted Liquid Glass cards, floating iPhone bottom tab bar (Home, My Loans, Payments, Analytics, Profile), desktop glass sidebar, safe-area support, large rounded corners, and SF Pro-inspired typography with tabular numbers.
+- **Dark & Light Themes**: Complete exact palettes (`#09090B` / `#18181B` dark, `#F5F5F7` / `#FFFFFF` light) with an animated theme switcher.
+- **Home Dashboard**: Time-aware greeting, balance hero card with animated circular repayment progress ring, summary metrics (Monthly, Pending, Paid, Overdue), 5-day reminder banner, and 5 interactive Recharts visualizations.
+- **My Loans**: Premium loan cards with lender/category filters, search, Active/Closed filter, loan details bottom sheet with Principal vs Interest amortization schedule, edit, close/reopen, and delete actions.
+- **Payments & Smart EMI Calendar**: Upcoming, Pending, Paid, Overdue, Partial, and Advance filters; Mark Paid, Pay Partially, and Pay in Advance flows; interactive monthly color-coded calendar; transaction history with undo/correction and Excel export.
+- **Advanced Analytics**: Monthly cash flow, yearly loan expenses, principal vs interest paid, loan distribution, payment consistency score, and estimated loan closure prediction with date and loan filters.
+- **Add Loan Form**: Auto-calculating reducing-balance EMI engine with live total interest, total payable, and closure date preview, inline lender creation, processing fee, and validation.
+- **Profile & Settings**: Editable user profile & avatar color, INR currency, notification preferences, PBKDF2 PIN App Lock, JSON backup/restore, Excel (`.xls`), CSV (Google Sheets), and printable PDF export, and Clear All Data.
+- **PWA Ready**: Includes `manifest.webmanifest`, vector app icon, iOS meta tags, and a lightweight offline-first service worker.

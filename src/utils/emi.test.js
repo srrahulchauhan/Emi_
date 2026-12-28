@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { addMonthsClamped, createInstallments, getInstallmentStatus, getUnpaidInstallmentsForMonth, summarize } from './emi.js'
+import {
+  addMonthsClamped,
+  buildAmortizationSchedule,
+  buildCalendarMonth,
+  calculateMonthlyEmi,
+  computeAnalytics,
+  createInstallments,
+  getInstallmentStatus,
+  getUnpaidInstallmentsForMonth,
+  summarize,
+  validateBackup
+} from './emi.js'
 
 describe('EMI schedule and balances', () => {
   it('clamps each monthly installment to the last valid day', () => {
@@ -29,6 +40,12 @@ describe('EMI schedule and balances', () => {
     expect(getInstallmentStatus(item, '2025-06-10', payment)).toBe('Advance')
   })
 
+  it('detects partial payments accurately until full amount is paid', () => {
+    const item = { dueDate: '2025-06-15', amount: 1000, paymentId: null }
+    expect(getInstallmentStatus(item, '2025-06-10', null, 400)).toBe('Partial')
+    expect(getInstallmentStatus(item, '2025-06-10', null, 1000)).toBe('Success')
+  })
+
   it('retains installment IDs and payments when regenerating a schedule', () => {
     const prior = [{ id: 'i1', number: 1, dueDate: '2025-01-01', amount: 10, paymentId: 'p1' }]
     const next = createInstallments('2025-02-01', 2, 12, prior)
@@ -43,6 +60,18 @@ describe('EMI schedule and balances', () => {
     ] }]
     const payments = [{ id: 'p1', installmentId: 'i1', paymentDate: '2025-01-01', amount: 50 }]
     expect(summarize(loans, payments, '2025-01-15')).toMatchObject({ remaining: 50, totalPaid: 50, completion: 50 })
+  })
+
+  it('handles partial payment totals in summarize without losing remaining balance', () => {
+    const loans = [{ id: 'l1', totalAmount: 1000, emiAmount: 500, installments: [
+      { id: 'i1', number: 1, dueDate: '2025-06-05', amount: 500, paymentId: null },
+      { id: 'i2', number: 2, dueDate: '2025-07-05', amount: 500, paymentId: null }
+    ] }]
+    const payments = [{ id: 'p1', loanId: 'l1', installmentId: 'i1', paymentDate: '2025-06-03', amount: 200, paymentType: 'Partial' }]
+    const result = summarize(loans, payments, '2025-06-04')
+    expect(result.totalPaid).toBe(200)
+    expect(result.remaining).toBe(800)
+    expect(result.partialCount).toBe(1)
   })
 
   it('returns only unpaid installments for the selected month in due-date order', () => {
@@ -60,5 +89,72 @@ describe('EMI schedule and balances', () => {
       { ...loan.installments[1], loan },
       { ...loan.installments[0], loan }
     ])
+  })
+
+  it('calculates reducing-balance EMI accurately', () => {
+    expect(calculateMonthlyEmi(100000, 12, 12)).toBeCloseTo(8884.88, 1)
+    expect(calculateMonthlyEmi(120000, 0, 12)).toBe(10000)
+    expect(calculateMonthlyEmi(0, 10, 12)).toBe(0)
+  })
+
+  it('builds amortization schedule summing to principal', () => {
+    const loan = {
+      principalAmount: 100000,
+      totalAmount: 100000,
+      interestRate: 12,
+      installments: Array.from({ length: 12 }, (_, i) => ({
+        id: `i${i + 1}`,
+        number: i + 1,
+        dueDate: addMonthsClamped('2026-01-05', i),
+        amount: 8884.88,
+        paymentId: null
+      }))
+    }
+    const schedule = buildAmortizationSchedule(loan)
+    const principalSum = schedule.reduce((s, i) => s + i.principalPart, 0)
+    expect(principalSum).toBeCloseTo(100000, 0)
+    expect(schedule[schedule.length - 1].closingBalance).toBe(0)
+  })
+
+  it('computes analytics and smart calendar dots correctly', () => {
+    const loans = [{
+      id: 'l1',
+      name: 'Car Loan',
+      totalAmount: 100000,
+      principalAmount: 100000,
+      interestRate: 10,
+      emiAmount: 10000,
+      installments: [
+        { id: 'i1', number: 1, dueDate: '2026-06-05', amount: 10000, paymentId: 'p1' },
+        { id: 'i2', number: 2, dueDate: '2026-06-20', amount: 10000, paymentId: null }
+      ]
+    }]
+    const payments = [
+      { id: 'p1', loanId: 'l1', installmentId: 'i1', dueDate: '2026-06-05', paymentDate: '2026-06-04', amount: 10000, method: 'UPI' }
+    ]
+    const analytics = computeAnalytics(loans, payments, { today: '2026-06-10' })
+    expect(analytics.consistency).toBe(100)
+    const cells = buildCalendarMonth(2026, 5, analytics.summary.installments, '2026-06-10')
+    expect(cells.find(c => !c.empty && c.day === 5).dotType).toBe('paid')
+    expect(cells.find(c => !c.empty && c.day === 20).dotType).toBe('upcoming')
+  })
+
+  it('validates backups containing partial payments', () => {
+    const backup = {
+      version: 1,
+      companies: [{ id: 'c1', name: 'HDFC' }],
+      loans: [{
+        id: 'l1',
+        companyId: 'c1',
+        name: 'Test',
+        totalAmount: 1000,
+        emiAmount: 1000,
+        installments: [{ id: 'i1', number: 1, dueDate: '2026-01-05', amount: 1000, paymentId: null }]
+      }],
+      payments: [
+        { id: 'p1', loanId: 'l1', installmentId: 'i1', dueDate: '2026-01-05', paymentDate: '2026-01-04', amount: 400, paymentType: 'Partial', method: 'UPI' }
+      ]
+    }
+    expect(validateBackup(backup).payments).toHaveLength(1)
   })
 })

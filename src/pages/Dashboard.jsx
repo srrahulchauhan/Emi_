@@ -1,236 +1,574 @@
-import { ArrowUpRight, CalendarDays, Check, CircleDollarSign, Clock3, CreditCard, Download, Eye, Home, Pencil, Plus, Trash2, TrendingUp, Wallet } from 'lucide-react'
-import { Link, useNavigate } from 'react-router-dom'
-import { daysUntil, formatCurrency, formatDate, getInstallmentStatus, summarize } from '../utils/emi.js'
-import { exportExcelReport } from '../utils/excel.js'
+import { useMemo } from 'react'
+import { motion } from 'framer-motion'
+import {
+  AlertTriangle,
+  ArrowRight,
+  Bell,
+  CalendarClock,
+  CheckCircle2,
+  Clock,
+  Plus,
+  TrendingUp,
+  Wallet
+} from 'lucide-react'
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis
+} from 'recharts'
+import { useNavigate } from 'react-router-dom'
+import {
+  computeAnalytics,
+  daysUntil,
+  formatCompactCurrency,
+  formatCurrency,
+  formatShortDate,
+  getGreeting
+} from '../utils/emi.js'
+import {
+  AnimatedNumber,
+  Avatar,
+  CategoryIcon,
+  ChartTooltip,
+  EmptyState,
+  ProgressRing,
+  StatusBadge,
+  ThemeSwitcher
+} from '../components/UI.jsx'
 
-function MetricCard({ icon: Icon, label, value, detail, tone = 'blue', onClick }) {
-  return <article
-    className={`metric-card ${onClick ? 'metric-card-clickable' : ''}`}
-    onClick={onClick}
-    onKeyDown={event => {
-      if (onClick && (event.key === 'Enter' || event.key === ' ')) {
-        event.preventDefault()
-        onClick()
-      }
-    }}
-    role={onClick ? 'button' : undefined}
-    tabIndex={onClick ? 0 : undefined}
-  ><span className="metric-live-dot" /><div className={`metric-icon ${tone}`}><Icon size={19} /></div><p>{label}</p><strong>{value}</strong><span>{detail}</span></article>
-}
+const PIE_COLORS = ['#6366F1', '#16A34A', '#D97706', '#2563EB', '#EC4899', '#14B8A6']
+const PIE_COLORS_DARK = ['#A5B4FC', '#34D399', '#FBBF24', '#60A5FA', '#F472B6', '#2DD4BF']
 
-export default function Dashboard({ loans, payments, onPay, onAdd, onEdit, onDelete }) {
+export default function Dashboard({
+  loans,
+  payments,
+  profile,
+  theme,
+  onToggleTheme,
+  reminderDays = 5,
+  onAddLoan,
+  onPay,
+  onOpenNotifications,
+  onViewLoan
+}) {
   const navigate = useNavigate()
-  const summary = summarize(loans, payments)
-  const paymentMap = summary.paymentMap
-  const nextDues = summary.installments.filter(item => !item.paymentId)
-    .sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 4)
-  const monthly = Array.from({ length: 6 }, (_, offset) => {
-    const date = new Date()
-    date.setDate(1)
-    date.setMonth(date.getMonth() - (5 - offset))
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
-    return {
-      label: date.toLocaleDateString('en-IN', { month: 'short' }),
-      total: payments.filter(payment => payment.paymentDate.startsWith(key))
-        .reduce((sum, payment) => sum + Number(payment.amount), 0)
-    }
+  const analytics = useMemo(
+    () => computeAnalytics(loans, payments, { range: '6m' }),
+    [loans, payments]
+  )
+  const { summary } = analytics
+  const isDark = theme === 'dark'
+  const palette = isDark ? PIE_COLORS_DARK : PIE_COLORS
+  const primaryColor = isDark ? '#A5B4FC' : '#6366F1'
+  const successColor = isDark ? '#34D399' : '#16A34A'
+  const warningColor = isDark ? '#FBBF24' : '#D97706'
+  const dangerColor = isDark ? '#FB7185' : '#DC2626'
+
+  const greeting = getGreeting()
+  const displayName = profile?.name?.trim()
+  const currentDateLabel = new Date().toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long'
   })
-  const max = Math.max(...monthly.map(item => item.total), 1)
-  const reminders = summary.dueSoon.sort((a, b) => a.dueDate.localeCompare(b.dueDate)).slice(0, 2)
-  const recentPayments = [...payments].sort((a, b) => b.paymentDate.localeCompare(a.paymentDate)).slice(0, 3)
-  const firstReminderDays = reminders.length ? daysUntil(reminders[0].dueDate) : null
 
-  function downloadReport() {
-    const loanRows = loans.map(loan => {
-      const paidCount = loan.installments.filter(item => item.paymentId).length
-      const next = loan.installments.find(item => !item.paymentId)
-      return [
-        loan.name,
-        loan.lender || '',
-        loan.totalAmount,
-        loan.emiAmount,
-        paidCount,
-        loan.installments.length,
-        next ? formatDate(next.dueDate) : 'Completed',
-        next ? next.amount : 0
-      ]
-    })
-    const paymentRows = payments
-      .slice()
-      .sort((a, b) => b.paymentDate.localeCompare(a.paymentDate))
-      .map(payment => {
-        const loan = loans.find(item => item.id === payment.loanId)
-        const installment = loan?.installments.find(item => item.id === payment.installmentId)
-        return [
-          loan?.name || payment.loanName,
-          installment?.number ?? payment.installmentNumber,
-          payment.amount,
-          formatDate(payment.paymentDate),
-          formatDate(payment.dueDate),
-          payment.method,
-          payment.reference || '',
-          payment.notes || ''
-        ]
+  const reminders = useMemo(
+    () => summary.dueSoon
+      .filter(i => {
+        const d = daysUntil(i.dueDate)
+        return d !== null && d >= 0 && d <= reminderDays
       })
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+    [summary.dueSoon, reminderDays]
+  )
 
-    exportExcelReport(`emiwise-report-${new Date().toISOString().slice(0, 10)}.xls`, {
-      title: 'EMI Management Report',
-      sections: [
-        {
-          title: 'Report Summary',
-          headers: ['Metric', 'Value'],
-          widths: [220, 140],
-          numberColumns: [1],
-          rows: [
-            ['Total loan amount', loanRows.length ? summary.totalLoan : 0],
-            ['Monthly commitment', summary.monthlyCommitment],
-            ['Pending amount', summary.remaining],
-            ['Total amount paid', summary.totalPaid],
-            ['Pending / overdue EMIs', summary.pendingOverdueCount],
-            ['Advance paid', summary.advanceCount],
-            ['Loan completion', `${summary.completion}%`]
-          ]
-        },
-        {
-          title: 'Loan Portfolio',
-          headers: ['Loan name', 'Bank / lender', 'Total amount', 'Monthly EMI', 'Paid installments', 'Total installments', 'Next due', 'Next EMI amount'],
-          widths: [160, 130, 110, 110, 100, 100, 100, 110],
-          numberColumns: [2, 3, 4, 5, 7],
-          rows: loanRows
-        },
-        {
-          title: 'Payment History',
-          headers: ['Loan name', 'Installment', 'Amount', 'Payment date', 'Due date', 'Method', 'Reference', 'Notes'],
-          widths: [160, 80, 100, 100, 100, 110, 120, 180],
-          numberColumns: [1, 2],
-          rows: paymentRows
-        }
-      ]
-    })
-  }
+  const paidVsPendingData = useMemo(() => {
+    const items = [
+      { name: 'Paid', value: Math.round(summary.totalPaid) },
+      { name: 'Remaining', value: Math.round(summary.remaining) }
+    ].filter(i => i.value > 0)
+    return items
+  }, [summary.totalPaid, summary.remaining])
+
+  const upcomingPreview = useMemo(
+    () => summary.installments
+      .filter(i => i.loan.status !== 'closed' && i.status !== 'Success' && i.status !== 'Advance')
+      .sort((a, b) => a.dueDate.localeCompare(b.dueDate))
+      .slice(0, 4),
+    [summary.installments]
+  )
+
+  const hasData = loans.length > 0
 
   return (
-    <div className="page-content">
-      <section className="hero-banner"><div><h1>EMI Manager</h1><p>Track your EMIs, get reminders and never miss a payment!</p></div><div className="hero-actions"><button className="hero-report-button" type="button" title="Download report" aria-label="Download report" onClick={downloadReport}><Download size={18} /></button><div className="hero-calendar"><CalendarDays size={42} /><span>✓</span></div></div></section>
-      <section
-        className={`reminder-strip dashboard-clickable ${reminders.length ? 'has-reminder' : 'no-reminder-soon'}`}
-        role="button"
-        tabIndex={0}
-        onClick={() => navigate('/loans')}
-        onKeyDown={event => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
-            navigate('/loans')
-          }
-        }}
-      >
-        <span className="reminder-strip-icon">{reminders.length ? <Clock3 size={18} /> : <Check size={18} />}</span>
-        <div className="reminder-strip-copy"><strong>EMI Reminder</strong>{reminders.length ?
-          <><b>{reminders[0].loan.name}</b><span>{formatCurrency(reminders[0].amount)} · Due: {formatDate(reminders[0].dueDate)}</span></> :
-          <><b>No upcoming EMIs due in the next 5 days.</b><span>You’ll see a reminder here when an EMI is coming up.</span></>}
+    <div className="space-y-5">
+      {/* iOS Header */}
+      <header className="flex items-center justify-between gap-3 pt-1">
+        <div className="min-w-0">
+          <p className="text-[12.5px] font-medium" style={{ color: 'var(--text-muted)' }}>
+            {currentDateLabel}
+          </p>
+          <h1 className="text-[26px] sm:text-[30px] font-bold tracking-tight leading-tight truncate" style={{ color: 'var(--text)' }}>
+            {displayName ? `${greeting}, ${displayName}` : greeting}
+          </h1>
         </div>
-        {reminders.length ? <div className="reminder-strip-actions"><span className="reminder-strip-days">{firstReminderDays === 0 ? 'Due today' : `${firstReminderDays} ${firstReminderDays === 1 ? 'day' : 'days'} left`}</span><button className="reminder-strip-pay" aria-label={`Pay ${reminders[0].loan.name} EMI`} onClick={event => { event.stopPropagation(); onPay(reminders[0].loan, reminders[0]) }}>Pay now →</button></div> : <span className="reminder-strip-check"><Check size={25} /></span>}
-      </section>
-      <section className="metrics-grid">
-        <MetricCard icon={CircleDollarSign} label="Total loan amount" value={formatCurrency(summary.totalLoan)} detail={`${loans.length} active ${loans.length === 1 ? 'loan' : 'loans'}`} onClick={() => navigate('/loans')} />
-        <MetricCard icon={CreditCard} label="Monthly commitment" value={formatCurrency(summary.monthlyCommitment)} detail="Across all active loans" tone="violet" onClick={() => navigate('/loans')} />
-        <MetricCard icon={Wallet} label="Pending amount" value={formatCurrency(summary.remaining)} detail="Due payments" tone="orange" onClick={() => navigate('/loans')} />
-        <MetricCard icon={Check} label="Total amount paid" value={formatCurrency(summary.totalPaid)} detail={`${summary.completion}% of loan amount`} tone="green" onClick={() => navigate('/payments')} />
-        <MetricCard icon={Clock3} label="Pending EMI" value={summary.pendingOverdueCount} detail="Needs attention" tone="rose" onClick={() => navigate('/loans')} />
-        <MetricCard icon={CalendarDays} label="Next 5 days" value={`${summary.dueSoon.length} Alert${summary.dueSoon.length === 1 ? '' : 's'}`} detail={summary.dueSoon.length ? formatCurrency(summary.dueSoon.reduce((sum, item) => sum + item.amount, 0)) : 'Nothing due soon'} tone="violet" onClick={() => navigate('/loans')} />
-        <MetricCard icon={TrendingUp} label="Advance paid" value={summary.advanceCount} detail="Paid ahead of schedule" tone="blue" onClick={() => navigate('/payments')} />
-        <article className="metric-card completion-card metric-card-clickable" onClick={() => navigate('/loans')} onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); navigate('/loans') } }} role="button" tabIndex={0}><span className="metric-live-dot" /><div className="completion-head"><div className="metric-icon violet"><ArrowUpRight size={19} /></div><span>{summary.completion}%</span></div><p>Loan completion</p><div className="progress-track"><span style={{ width: `${summary.completion}%` }} /></div><small>Based on total paid vs. loan amount</small></article>
+        <div className="flex items-center gap-2 shrink-0">
+          <div className="lg:hidden">
+            <ThemeSwitcher theme={theme} onToggle={onToggleTheme} compact />
+          </div>
+          <motion.button
+            whileTap={{ scale: 0.92 }}
+            type="button"
+            className="ios-icon-btn"
+            onClick={onOpenNotifications}
+            aria-label={`Notifications (${reminders.length + summary.overdueCount})`}
+          >
+            <Bell size={18} />
+            {(reminders.length + summary.overdueCount) > 0 && (
+              <span
+                className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full text-[10px] font-bold flex items-center justify-center text-white"
+                style={{ background: summary.overdueCount > 0 ? dangerColor : primaryColor }}
+              >
+                {reminders.length + summary.overdueCount}
+              </span>
+            )}
+          </motion.button>
+          <motion.button
+            whileTap={{ scale: 0.93 }}
+            type="button"
+            onClick={() => navigate('/profile')}
+            className="bg-transparent border-0 p-0 cursor-pointer rounded-full"
+            aria-label="Open profile"
+          >
+            <Avatar name={profile?.name} color={profile?.avatarColor} size={40} />
+          </motion.button>
+        </div>
+      </header>
+
+      {/* Main Balance Hero Card */}
+      <motion.section
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+        className="ios-hero-card p-5 sm:p-7"
+      >
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="flex-1 min-w-0">
+            <span className="inline-flex items-center gap-1.5 text-[12px] font-semibold uppercase tracking-wider" style={{ color: 'var(--primary)' }}>
+              Total Outstanding Loan
+            </span>
+            <div className="text-[36px] sm:text-[44px] font-bold tracking-tight leading-none mt-2" style={{ color: 'var(--text)' }}>
+              <AnimatedNumber value={summary.remaining} formatter={formatCurrency} />
+            </div>
+            <p className="text-[13px] mt-2" style={{ color: 'var(--text-muted)' }}>
+              {summary.activeLoansCount} active {summary.activeLoansCount === 1 ? 'loan' : 'loans'}
+              {summary.estimatedClosureDate ? ` · Est. closure ${formatShortDate(summary.estimatedClosureDate)}` : ''}
+            </p>
+
+            <div className="grid grid-cols-3 gap-3 sm:gap-6 mt-6 pt-5 border-t" style={{ borderColor: 'var(--glass-border)' }}>
+              <div>
+                <span className="block text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Total Loan</span>
+                <strong className="text-[14.5px] sm:text-[17px] font-bold tabular-nums" style={{ color: 'var(--text)' }}>
+                  {formatCompactCurrency(summary.totalLoan)}
+                </strong>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Amount Paid</span>
+                <strong className="text-[14.5px] sm:text-[17px] font-bold tabular-nums" style={{ color: 'var(--success)' }}>
+                  {formatCompactCurrency(summary.totalPaid)}
+                </strong>
+              </div>
+              <div>
+                <span className="block text-[11px] font-medium" style={{ color: 'var(--text-muted)' }}>Remaining</span>
+                <strong className="text-[14.5px] sm:text-[17px] font-bold tabular-nums" style={{ color: 'var(--primary)' }}>
+                  {formatCompactCurrency(summary.remaining)}
+                </strong>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex flex-row md:flex-col items-center justify-between md:justify-center gap-4 shrink-0">
+            <ProgressRing
+              percent={summary.completion}
+              size={134}
+              strokeWidth={12}
+              color={primaryColor}
+              label="Repaid"
+            />
+            <motion.button
+              whileTap={{ scale: 0.96 }}
+              type="button"
+              onClick={onAddLoan}
+              className="ios-btn ios-btn-primary ios-btn-sm"
+            >
+              <Plus size={16} /> Add Loan
+            </motion.button>
+          </div>
+        </div>
+      </motion.section>
+
+      {/* Upcoming 5-Day Reminder Banner */}
+      {(reminders.length > 0 || summary.overdueCount > 0) && (
+        <motion.button
+          whileTap={{ scale: 0.99 }}
+          type="button"
+          onClick={() => navigate('/payments')}
+          className="w-full ios-card p-4 flex items-center justify-between gap-3 text-left cursor-pointer border"
+          style={{
+            borderColor: summary.overdueCount > 0 ? 'var(--danger-soft)' : 'var(--warning-soft)',
+            background: summary.overdueCount > 0 ? 'var(--danger-soft)' : 'var(--warning-soft)'
+          }}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span
+              className="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0"
+              style={{
+                background: 'var(--card)',
+                color: summary.overdueCount > 0 ? 'var(--danger)' : 'var(--warning)'
+              }}
+            >
+              {summary.overdueCount > 0 ? <AlertTriangle size={19} /> : <CalendarClock size={19} />}
+            </span>
+            <div className="min-w-0">
+              <strong className="block text-[14px] truncate" style={{ color: 'var(--text)' }}>
+                {summary.overdueCount > 0
+                  ? `${summary.overdueCount} overdue EMI${summary.overdueCount > 1 ? 's' : ''} need attention`
+                  : `${reminders.length} EMI${reminders.length > 1 ? 's' : ''} due within ${reminderDays} days`}
+              </strong>
+              <span className="text-[12.5px] truncate block" style={{ color: 'var(--text-secondary)' }}>
+                {reminders[0]
+                  ? `Next: ${reminders[0].loan.name} · ${formatCurrency(reminders[0].remainingAmount)} due ${formatShortDate(reminders[0].dueDate)}`
+                  : 'Tap to review and record payments.'}
+              </span>
+            </div>
+          </div>
+          <ArrowRight size={18} style={{ color: 'var(--text-secondary)' }} className="shrink-0" />
+        </motion.button>
+      )}
+
+      {/* 4 Financial Summary Cards */}
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {[
+          {
+            label: 'Monthly EMI',
+            value: formatCurrency(summary.monthlyCommitment),
+            sub: `${summary.activeLoansCount} active loans`,
+            icon: Wallet,
+            color: 'var(--primary)',
+            soft: 'var(--primary-soft)',
+            to: '/loans'
+          },
+          {
+            label: 'Pending EMI',
+            value: summary.pendingCount,
+            sub: `Due in ≤${reminderDays} days`,
+            icon: Clock,
+            color: 'var(--warning)',
+            soft: 'var(--warning-soft)',
+            to: '/payments'
+          },
+          {
+            label: 'Paid EMI',
+            value: summary.paidCount,
+            sub: `${formatCompactCurrency(summary.totalPaid)} total`,
+            icon: CheckCircle2,
+            color: 'var(--success)',
+            soft: 'var(--success-soft)',
+            to: '/payments'
+          },
+          {
+            label: 'Overdue EMI',
+            value: summary.overdueCount,
+            sub: summary.overdueCount ? 'Action required' : 'All caught up',
+            icon: AlertTriangle,
+            color: 'var(--danger)',
+            soft: 'var(--danger-soft)',
+            to: '/payments'
+          }
+        ].map((item, idx) => (
+          <motion.button
+            key={item.label}
+            type="button"
+            whileTap={{ scale: 0.97 }}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.04 * idx, duration: 0.32 }}
+            onClick={() => navigate(item.to)}
+            className="ios-card p-4 sm:p-5 text-left cursor-pointer"
+          >
+            <div className="flex items-center justify-between mb-3">
+              <span
+                className="w-10 h-10 rounded-[14px] flex items-center justify-center"
+                style={{ background: item.soft, color: item.color }}
+              >
+                <item.icon size={19} />
+              </span>
+            </div>
+            <span className="block text-[12px] font-medium" style={{ color: 'var(--text-muted)' }}>
+              {item.label}
+            </span>
+            <strong className="block text-[20px] sm:text-[22px] font-bold tracking-tight tabular-nums mt-0.5 truncate" style={{ color: 'var(--text)' }}>
+              {item.value}
+            </strong>
+            <span className="block text-[11.5px] mt-1 truncate" style={{ color: 'var(--text-muted)' }}>
+              {item.sub}
+            </span>
+          </motion.button>
+        ))}
       </section>
 
-      <section className="dashboard-lower">
-        <article
-          className="surface chart-card dashboard-clickable"
-          role="button"
-          tabIndex={0}
-          onClick={() => navigate('/payments')}
-          onKeyDown={event => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              navigate('/payments')
-            }
-          }}
-        >
-          <div className="section-heading"><div><h2>Payment activity</h2><p>Payments recorded over the last 6 months</p></div><span className="chart-legend"><i /> Paid</span></div>
-          <div className="chart-area" role="img" aria-label="Monthly payment activity chart">
-            <div className="chart-y-labels"><span>₹{Math.round(max / 1000)}k</span><span>₹{Math.round(max / 2000)}k</span><span>₹0</span></div>
-            <div className="bars">{monthly.map(item => <div className="bar-column" key={item.label}><div className="bar-holder"><span className="bar-value" style={{ height: `${item.total ? Math.max(6, (item.total / max) * 100) : 2}%` }} title={formatCurrency(item.total)} /></div><small>{item.label}</small></div>)}</div>
-          </div>
-        </article>
-      </section>
-      <section className="dashboard-lists">
-        <article
-          className="surface list-card dashboard-clickable"
-          role="button"
-          tabIndex={0}
-          onClick={() => navigate('/loans')}
-          onKeyDown={event => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              navigate('/loans')
-            }
-          }}
-        >
-          <div className="section-heading"><div><h2><CalendarDays size={17} /> Upcoming EMI</h2></div><Link className="text-link" to="/loans">View All →</Link></div>
-          {nextDues.length === 0 ? <div className="mini-empty"><span className="empty-icon"><Check size={20} /></span><strong>All caught up!</strong><p>No unpaid installments to show.</p></div> :
-            <div className="upcoming-list">{nextDues.slice(0, 3).map(item => {
-              const status = getInstallmentStatus(item, undefined, paymentMap.get(item.paymentId))
-              return <div className="upcoming-item" key={item.id}><div className="due-date-icon"><Home size={17} /></div><div className="upcoming-info"><strong>{item.loan.name}</strong><span>{formatCurrency(item.amount)} · {formatDate(item.dueDate)}</span></div><span className={`upcoming-badge status-${status.toLowerCase()}`}>{daysUntil(item.dueDate) >= 0 && daysUntil(item.dueDate) <= 5 ? `${daysUntil(item.dueDate)} Days` : status === 'Overdue' ? 'Overdue' : 'Next Month'}</span><button className="pay-quick" onClick={event => { event.stopPropagation(); onPay(item.loan, item) }} aria-label={`Pay installment ${item.number}`}>Pay</button></div>
-            })}</div>}
-        </article>
-        <article
-          className="surface list-card history-card dashboard-clickable"
-          role="button"
-          tabIndex={0}
-          onClick={() => navigate('/payments')}
-          onKeyDown={event => {
-            if (event.key === 'Enter' || event.key === ' ') {
-              event.preventDefault()
-              navigate('/payments')
-            }
-          }}
-        >
-          <div className="section-heading"><div><h2><Check size={17} /> Payment History</h2></div><Link className="text-link" to="/payments">View All →</Link></div>
-          {recentPayments.length ? <div className="recent-payment-list">{recentPayments.map(payment => <div className="recent-payment" key={payment.id}><span className="recent-payment-icon">{payment.method.toLowerCase().includes('upi') ? 'UPI' : '₹'}</span><div><strong>{formatCurrency(payment.amount)} · {formatDate(payment.paymentDate)}</strong><small>{loans.find(loan => loan.id === payment.loanId)?.name || payment.loanName}</small></div><b>Success</b></div>)}</div> : <div className="mini-empty recent-empty"><strong>No payments yet</strong><p>Recorded payments will show here.</p></div>}
-        </article>
-      </section>
-      {loans.length > 0 && <section
-        className="surface loans-preview dashboard-clickable"
-        role="button"
-        tabIndex={0}
-        onClick={() => navigate('/loans')}
-        onKeyDown={event => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
-            navigate('/loans')
-          }
-        }}
-      >
-        <div className="section-heading"><div><h2><Wallet size={17} /> Your EMI Loans</h2></div><Link className="manage-all" to="/loans">Manage All →</Link></div>
-        <div className="loans-table-wrap"><table className="loans-table"><thead><tr><th>Loan Name</th><th>Bank/Lender</th><th>Total Amount</th><th>Monthly EMI</th><th>Next Due</th><th>Status</th><th>Action</th></tr></thead><tbody>
-          {loans.slice(0, 4).map(loan => {
-            const next = loan.installments.find(item => !item.paymentId)
-            const status = next ? getInstallmentStatus(next) : 'Success'
-            return <tr key={loan.id} className="loans-preview-row" onClick={() => navigate('/loans')}><td><span className="table-loan-name"><span><Home size={16} /></span>{loan.name}</span></td><td>{loan.lender}</td><td>{formatCurrency(loan.totalAmount)}</td><td>{formatCurrency(loan.emiAmount)}</td><td>{next ? formatDate(next.dueDate) : 'Completed'}</td><td><span className={`table-status status-${status.toLowerCase()}`}>{status}</span></td><td><span className="table-actions"><button aria-label={`View ${loan.name}`} onClick={event => { event.stopPropagation(); navigate('/loans') }}><Eye size={15} /></button>{onEdit && <button aria-label={`Edit ${loan.name}`} onClick={event => { event.stopPropagation(); onEdit(loan) }}><Pencil size={15} /></button>}{onDelete && <button className="table-delete" aria-label={`Delete ${loan.name}`} onClick={event => { event.stopPropagation(); onDelete(loan) }}><Trash2 size={15} /></button>}</span></td></tr>
-          })}
-        </tbody></table></div>
-      </section>}
-      {loans.length === 0 && <section
-        className="welcome-empty dashboard-clickable"
-        role="button"
-        tabIndex={0}
-        onClick={onAdd}
-        onKeyDown={event => {
-          if (event.key === 'Enter' || event.key === ' ') {
-            event.preventDefault()
-            onAdd()
-          }
-        }}
-      ><div className="empty-illustration"><Wallet size={27} /></div><div><strong>Your EMI journey starts here</strong><p>Add a loan to build a clear picture of your payments.</p></div><button className="button button-primary" onClick={event => { event.stopPropagation(); onAdd() }}><Plus size={17} /> Add your first EMI</button></section>}
+      {!hasData ? (
+        <section className="ios-card">
+          <EmptyState
+            icon={TrendingUp}
+            title="Start tracking your EMIs"
+            description="Add your first loan to unlock live repayment progress rings, smart calendar reminders, and financial analytics."
+            actionLabel="Add Your First Loan"
+            onAction={onAddLoan}
+          />
+        </section>
+      ) : (
+        <>
+          {/* Interactive Charts Grid */}
+          <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            {/* Monthly EMI Analysis */}
+            <div className="ios-card p-5">
+              <div className="flex items-center justify-between mb-4">
+                <div>
+                  <h2 className="text-[16px] font-bold tracking-tight" style={{ color: 'var(--text)' }}>Monthly EMI Analysis</h2>
+                  <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Paid vs scheduled over last 6 months</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => navigate('/analytics')}
+                  className="text-[12px] font-semibold bg-transparent border-0 cursor-pointer"
+                  style={{ color: 'var(--primary)' }}
+                >
+                  Details →
+                </button>
+              </div>
+              <div className="h-[220px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <AreaChart data={analytics.monthlyCashFlow} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
+                    <defs>
+                      <linearGradient id="homePaidGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={primaryColor} stopOpacity={0.34} />
+                        <stop offset="100%" stopColor={primaryColor} stopOpacity={0} />
+                      </linearGradient>
+                    </defs>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
+                    <XAxis dataKey="label" tick={{ fill: 'var(--text-muted)', fontSize: 11.5 }} axisLine={false} tickLine={false} />
+                    <YAxis tickFormatter={formatCompactCurrency} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <Tooltip content={<ChartTooltip formatter={v => formatCurrency(v)} />} />
+                    <Area type="monotone" dataKey="due" name="Scheduled" stroke="var(--text-muted)" strokeDasharray="4 4" strokeWidth={1.8} fill="transparent" />
+                    <Area type="monotone" dataKey="paid" name="Paid" stroke={primaryColor} strokeWidth={2.5} fill="url(#homePaidGrad)" />
+                  </AreaChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+
+            {/* Paid vs Pending */}
+            <div className="ios-card p-5">
+              <div className="mb-4">
+                <h2 className="text-[16px] font-bold tracking-tight" style={{ color: 'var(--text)' }}>Paid vs Pending</h2>
+                <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Overall repayment balance</p>
+              </div>
+              <div className="h-[220px] w-full flex items-center">
+                {paidVsPendingData.length ? (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={paidVsPendingData}
+                        dataKey="value"
+                        nameKey="name"
+                        innerRadius="62%"
+                        outerRadius="86%"
+                        paddingAngle={4}
+                        stroke="none"
+                      >
+                        <Cell fill={successColor} />
+                        <Cell fill={primaryColor} />
+                      </Pie>
+                      <Tooltip content={<ChartTooltip formatter={v => formatCurrency(v)} />} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                ) : (
+                  <div className="w-full text-center text-[13px]" style={{ color: 'var(--text-muted)' }}>No balance data yet</div>
+                )}
+              </div>
+              <div className="flex justify-center gap-6 text-[12.5px] mt-1">
+                <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
+                  <i className="w-2.5 h-2.5 rounded-full" style={{ background: successColor }} /> Paid: <strong className="tabular-nums">{formatCompactCurrency(summary.totalPaid)}</strong>
+                </span>
+                <span className="inline-flex items-center gap-1.5" style={{ color: 'var(--text-secondary)' }}>
+                  <i className="w-2.5 h-2.5 rounded-full" style={{ background: primaryColor }} /> Pending: <strong className="tabular-nums">{formatCompactCurrency(summary.remaining)}</strong>
+                </span>
+              </div>
+            </div>
+
+            {/* Loan Distribution */}
+            <div className="ios-card p-5">
+              <div className="mb-4">
+                <h2 className="text-[16px] font-bold tracking-tight" style={{ color: 'var(--text)' }}>Loan Distribution</h2>
+                <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Share of total portfolio by loan</p>
+              </div>
+              <div className="h-[220px] w-full flex flex-col sm:flex-row items-center gap-4">
+                <div className="w-full sm:w-[55%] h-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={analytics.distribution}
+                        dataKey="totalAmount"
+                        nameKey="name"
+                        innerRadius="58%"
+                        outerRadius="84%"
+                        paddingAngle={3}
+                        stroke="none"
+                      >
+                        {analytics.distribution.map((entry, idx) => (
+                          <Cell key={entry.id} fill={palette[idx % palette.length]} />
+                        ))}
+                      </Pie>
+                      <Tooltip content={<ChartTooltip formatter={v => formatCurrency(v)} />} />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </div>
+                <div className="w-full sm:w-[45%] space-y-2 max-h-[190px] overflow-y-auto sheet-scroll pr-1">
+                  {analytics.distribution.map((item, idx) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => onViewLoan?.(loans.find(l => l.id === item.id))}
+                      className="w-full flex items-center justify-between gap-2 text-[12.5px] bg-transparent border-0 cursor-pointer p-1 rounded-lg hover:opacity-80 text-left"
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <i className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: palette[idx % palette.length] }} />
+                        <span className="truncate" style={{ color: 'var(--text)' }}>{item.name}</span>
+                      </span>
+                      <strong className="tabular-nums shrink-0" style={{ color: 'var(--text-muted)' }}>
+                        {formatCompactCurrency(item.totalAmount)}
+                      </strong>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Principal vs Interest */}
+            <div className="ios-card p-5">
+              <div className="mb-4">
+                <h2 className="text-[16px] font-bold tracking-tight" style={{ color: 'var(--text)' }}>Principal vs Interest</h2>
+                <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Paid breakdown across loans</p>
+              </div>
+              <div className="h-[220px] w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={analytics.principalInterestByLoan} margin={{ top: 6, right: 6, left: -18, bottom: 0 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
+                    <XAxis dataKey="name" tick={{ fill: 'var(--text-muted)', fontSize: 11.5 }} axisLine={false} tickLine={false} />
+                    <YAxis tickFormatter={formatCompactCurrency} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                    <Tooltip content={<ChartTooltip formatter={v => formatCurrency(v)} />} />
+                    <Bar dataKey="principal" name="Principal" stackId="a" fill={primaryColor} radius={[0, 0, 6, 6]} />
+                    <Bar dataKey="interest" name="Interest" stackId="a" fill={warningColor} radius={[6, 6, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            </div>
+          </section>
+
+          {/* Yearly Repayment Progress */}
+          <section className="ios-card p-5">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-[16px] font-bold tracking-tight" style={{ color: 'var(--text)' }}>Yearly Repayment Progress</h2>
+                <p className="text-[12px]" style={{ color: 'var(--text-muted)' }}>Annual scheduled vs paid installments</p>
+              </div>
+              <span className="status-badge status-badge-primary">
+                {analytics.consistency}% Consistency
+              </span>
+            </div>
+            <div className="h-[220px] w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={analytics.yearlyProgress} margin={{ top: 6, right: 8, left: -16, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--chart-grid)" vertical={false} />
+                  <XAxis dataKey="year" tick={{ fill: 'var(--text-muted)', fontSize: 12 }} axisLine={false} tickLine={false} />
+                  <YAxis tickFormatter={formatCompactCurrency} tick={{ fill: 'var(--text-muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
+                  <Tooltip content={<ChartTooltip formatter={v => formatCurrency(v)} />} />
+                  <Bar dataKey="scheduled" name="Scheduled" fill="var(--border-strong)" radius={[8, 8, 0, 0]} />
+                  <Bar dataKey="paid" name="Paid" fill={successColor} radius={[8, 8, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+
+          {/* Upcoming EMIs Quick List */}
+          {upcomingPreview.length > 0 && (
+            <section className="ios-card p-5">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-[16px] font-bold tracking-tight" style={{ color: 'var(--text)' }}>Upcoming Installments</h2>
+                <button
+                  type="button"
+                  onClick={() => navigate('/payments')}
+                  className="text-[12.5px] font-semibold bg-transparent border-0 cursor-pointer"
+                  style={{ color: 'var(--primary)' }}
+                >
+                  View All →
+                </button>
+              </div>
+              <div className="space-y-2.5">
+                {upcomingPreview.map(item => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 p-3.5 rounded-[18px]"
+                    style={{ background: 'var(--card-subtle)' }}
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span
+                        className="w-10 h-10 rounded-[14px] flex items-center justify-center shrink-0"
+                        style={{ background: 'var(--card)', color: 'var(--primary)' }}
+                      >
+                        <CategoryIcon category={item.loan.category} size={18} />
+                      </span>
+                      <div className="min-w-0">
+                        <strong className="block text-[14px] truncate" style={{ color: 'var(--text)' }}>
+                          {item.loan.name}
+                        </strong>
+                        <span className="text-[12px] tabular-nums" style={{ color: 'var(--text-muted)' }}>
+                          #{item.number} · Due {formatShortDate(item.dueDate)}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <div className="text-right hidden sm:block">
+                        <strong className="block text-[14px] tabular-nums" style={{ color: 'var(--text)' }}>
+                          {formatCurrency(item.remainingAmount)}
+                        </strong>
+                        <StatusBadge status={item.status} />
+                      </div>
+                      <motion.button
+                        whileTap={{ scale: 0.94 }}
+                        type="button"
+                        onClick={() => onPay(item.loan, item, item.paidAmount)}
+                        className="ios-btn ios-btn-primary ios-btn-sm"
+                      >
+                        Pay
+                      </motion.button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+        </>
+      )}
     </div>
   )
 }

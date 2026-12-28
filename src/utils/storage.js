@@ -3,7 +3,23 @@ const KEYS = {
   payments: 'emiwise.payments',
   companies: 'emiwise.companies',
   theme: 'emiwise.theme',
-  appLock: 'emiwise.appLock'
+  appLock: 'emiwise.appLock',
+  profile: 'emiwise.profile',
+  notifications: 'emiwise.notifications'
+}
+
+export const DEFAULT_PROFILE = {
+  name: '',
+  email: '',
+  avatarColor: 'indigo',
+  currency: 'INR'
+}
+
+export const DEFAULT_NOTIFICATIONS = {
+  enabled: true,
+  daysBefore: 5,
+  overdueAlerts: true,
+  advanceConfirm: true
 }
 
 function readArray(key) {
@@ -12,6 +28,17 @@ function readArray(key) {
     return Array.isArray(value) ? value : []
   } catch {
     return []
+  }
+}
+
+function readObject(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || 'null')
+    return value && typeof value === 'object' && !Array.isArray(value)
+      ? { ...fallback, ...value }
+      : { ...fallback }
+  } catch {
+    return { ...fallback }
   }
 }
 
@@ -39,8 +66,29 @@ export function saveCompanies(companies) {
   localStorage.setItem(KEYS.companies, JSON.stringify(companies))
 }
 
+export function loadProfile() {
+  return readObject(KEYS.profile, DEFAULT_PROFILE)
+}
+
+export function saveProfile(profile) {
+  localStorage.setItem(KEYS.profile, JSON.stringify(profile))
+}
+
+export function loadNotifications() {
+  return readObject(KEYS.notifications, DEFAULT_NOTIFICATIONS)
+}
+
+export function saveNotifications(notifications) {
+  localStorage.setItem(KEYS.notifications, JSON.stringify(notifications))
+}
+
 export function loadTheme() {
-  return localStorage.getItem(KEYS.theme) === 'dark' ? 'dark' : 'light'
+  const stored = localStorage.getItem(KEYS.theme)
+  if (stored === 'dark' || stored === 'light') return stored
+  if (typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
+    return 'dark'
+  }
+  return 'light'
 }
 
 export function saveTheme(theme) {
@@ -62,6 +110,12 @@ export function saveAppLock(record) {
 
 export function removeAppLock() {
   localStorage.removeItem(KEYS.appLock)
+}
+
+export function clearAllStorageData() {
+  localStorage.removeItem(KEYS.loans)
+  localStorage.removeItem(KEYS.payments)
+  localStorage.removeItem(KEYS.companies)
 }
 
 function isAppLockRecord(record) {
